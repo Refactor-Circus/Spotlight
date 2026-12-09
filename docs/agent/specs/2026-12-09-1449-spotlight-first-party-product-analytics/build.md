@@ -456,3 +456,10 @@ Fake, README and Boost skill (criteria 36, 37, 38, 39). Tasks 9.1 to 9.4 are don
   - `docs/agent/specs/.../decisions.md`: D-028 records `fake()`'s signature, as D-027 requires for a facade method the spec names without one.
 - Criterion 39's "current against the generator": the package has no generator script; the skill is written with the package-generate-skill approach, so `BoostSkillTest` checks it against what that approach reads, the implementation. It derives the facade methods, assertions, config keys, commands and MCP tools from the code and fails when the skill misses one or names one that does not exist.
 - Under the fake, `Spotlight::track()` returns the unsaved event, as it does when the write is queued.
+
+## Group 9 (retry)
+
+- Found: a clean tree with group 9 committed in ff464db, tasks 9.1 to 9.4 ticked and its "## Group 9" section above. The build agent committed its work but did not return a result.
+- Ran in the worktree: `composer test:unit` (Pest 674 passed, 1961 assertions), `composer test` (PHPStan 0 errors, Pint clean, type coverage 100%, Pest 674 passed) and `ringside check` (passes).
+- Checked against criteria 36 to 39: the facade's `@method` lines match the entry point (`track`, `extend`, `destinations`, `forget`, `fake`), `SpotlightFake` offers the four assertions, and each has a passing and a failing test. The README, CHANGELOG and Boost skill are covered by `DocsTest` and `BoostSkillTest`.
+- Changed: nothing in the group's code or tests. Deviations are as listed in "## Group 9".
