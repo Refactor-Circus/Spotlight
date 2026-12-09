@@ -49,7 +49,7 @@ final class DestinationCursorModel extends Model
 
     public function getConnectionName(): ?string
     {
-        return $this->connection ?? Tables::connection();
+        return parent::getConnectionName() ?? Tables::connection();
     }
 
     protected static function newFactory(): DestinationCursorFactory

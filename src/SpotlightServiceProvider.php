@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Spotlight;
 
+use Illuminate\Routing\Router;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
 use RefactorCircus\Spotlight\Domains\DomainServiceProvider;
+use RefactorCircus\Spotlight\Http\Middleware\CorrelateRequest;
 use RefactorCircus\Spotlight\Mcp\SpotlightServer;
+use RefactorCircus\Spotlight\Support\Correlation;
 
 final class SpotlightServiceProvider extends PackageServiceProvider
 {
@@ -24,11 +27,16 @@ final class SpotlightServiceProvider extends PackageServiceProvider
 
         $this->app->singleton(Spotlight::class);
 
+        // One correlation id per request or queued job.
+        $this->app->scoped(Correlation::class);
+
         $this->app->register(DomainServiceProvider::class);
     }
 
     public function boot(): void
     {
+        $this->app->make(Router::class)->aliasMiddleware('spotlight.correlate', CorrelateRequest::class);
+
         $this->registerPolicies();
         $this->registerNotFoundResponses();
         $this->registerMcpServer();

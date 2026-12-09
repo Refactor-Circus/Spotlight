@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Spotlight;
 
+use BackedEnum;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Container\Container;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Services\EventCapture;
+
 /**
  * Spotlight's public API and the `Spotlight` facade's target, bound as a
  * singleton.
@@ -13,4 +19,29 @@ namespace RefactorCircus\Spotlight;
  * delivery to the Destination domain). Every public method has a matching
  * `@method` line on the facade.
  */
-final class Spotlight {}
+final class Spotlight
+{
+    public function __construct(
+        private readonly Container $container,
+    ) {}
+
+    /**
+     * Track an event from code, for the given user or else the signed-in
+     * one, with the same redaction, size limit and context as a dispatched
+     * event. A BackedEnum name, such as Keystone's `TrackedEventName`, is
+     * stored as its value.
+     *
+     * Returns the stored event, or the one queued to be stored (not yet
+     * saved), or null when nothing is tracked: no user, tracking off, over
+     * the size limit, or a failure, which is reported, never thrown.
+     *
+     * @param  array<string, mixed>  $properties
+     */
+    public function track(string|BackedEnum $event, array $properties = [], ?Authenticatable $user = null): ?TrackedEventModel
+    {
+        $name = $event instanceof BackedEnum ? (string) $event->value : $event;
+
+        // Resolved per call: the capture reads the current request's state.
+        return $this->container->make(EventCapture::class)->track($name, $properties, $user);
+    }
+}

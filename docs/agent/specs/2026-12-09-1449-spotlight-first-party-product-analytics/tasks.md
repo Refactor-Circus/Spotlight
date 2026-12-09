@@ -33,12 +33,12 @@ depends on: 2
 files: src/Domains/TrackedEvent/Services/EventCapture.php, src/Domains/TrackedEvent/Support/Redactor.php, src/Domains/TrackedEvent/Support/IpHash.php, src/Domains/TrackedEvent/Support/Reentrancy.php, src/Domains/TrackedEvent/Actions/RecordTrackedEventAction.php, src/Domains/TrackedEvent/Data/RecordTrackedEventData.php, src/Domains/TrackedEvent/Events/TrackedEventRecording*ActionEvent.php, src/Domains/TrackedEvent/Events/TrackedEventRecorded*ActionEvent.php, src/Domains/TrackedEvent/Jobs/RecordTrackedEventJob.php, src/Http/Middleware/CorrelateRequest.php, src/Support/Correlation.php, src/Domains/TrackedEvent/TrackedEventServiceProvider.php, src/Spotlight.php, src/Facades/Spotlight.php, tests/Fixtures/**, tests/Unit/RedactorTest.php, tests/Feature/Capture/**, tests/Feature/RecordTrackedEventActionTest.php, tests/Feature/CorrelateRequestTest.php, tests/Feature/AuditInterfacesTest.php
 criteria: 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 
-- [ ] 3.1 Write tests/Fixtures (Trackable events, Polycart-shaped mapped event, throwing event and resolver) and tests for criteria 3–16: Trackable and mapped capture, no-user drop, ignore/own/disabled, listener wiring (no wildcard), each context key, correlation middleware, the redaction dataset and per-path secrets, Throwable swallowing with Exceptions::fake(), re-entrancy with finally, zero queries before push, queued vs sync, after-commit dispatch outside RefreshDatabase, job tries/backoff/failed()/payload, idempotent retry, the 64 KB cap on each server path; plus the record/track half of criterion 17 (UnauditedActionEvent).
-- [ ] 3.2 Implement Redactor (word-split matching, whole-word short keys, max_depth) and IpHash (HMAC with the app key).
-- [ ] 3.3 Implement Correlation and the spotlight.correlate middleware.
-- [ ] 3.4 Implement RecordTrackedEventData, RecordTrackedEventAction (insertOrIgnore on uuid, event pair implementing UnauditedActionEvent) and RecordTrackedEventJob (after commit, configured connection/queue, tries, backoff, failed()).
-- [ ] 3.5 Implement EventCapture (listeners on Trackable and each mapped class only; user resolution; mapped resolvers; ignore list and own-namespace skip; enabled flag; reentrancy flag; size cap; try/catch with report()) and Spotlight::track().
-- [ ] 3.6 Run vendor/bin/pest; all green.
+- [x] 3.1 Write tests/Fixtures (Trackable events, Polycart-shaped mapped event, throwing event and resolver) and tests for criteria 3–16: Trackable and mapped capture, no-user drop, ignore/own/disabled, listener wiring (no wildcard), each context key, correlation middleware, the redaction dataset and per-path secrets, Throwable swallowing with Exceptions::fake(), re-entrancy with finally, zero queries before push, queued vs sync, after-commit dispatch outside RefreshDatabase, job tries/backoff/failed()/payload, idempotent retry, the 64 KB cap on each server path; plus the record/track half of criterion 17 (UnauditedActionEvent).
+- [x] 3.2 Implement Redactor (word-split matching, whole-word short keys, max_depth) and IpHash (HMAC with the app key).
+- [x] 3.3 Implement Correlation and the spotlight.correlate middleware.
+- [x] 3.4 Implement RecordTrackedEventData, RecordTrackedEventAction (insertOrIgnore on uuid, event pair implementing UnauditedActionEvent) and RecordTrackedEventJob (after commit, configured connection/queue, tries, backoff, failed()).
+- [x] 3.5 Implement EventCapture (listeners on Trackable and each mapped class only; user resolution; mapped resolvers; ignore list and own-namespace skip; enabled flag; reentrancy flag; size cap; try/catch with report()) and Spotlight::track().
+- [x] 3.6 Run vendor/bin/pest; all green.
 
 ## Group 4: Destinations, formatters and transports
 package: Spotlight

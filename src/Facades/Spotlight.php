@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Facade;
  * Spotlight's static API. Every public method of the entry point has a
  * matching `@method` line here.
  *
+ * @method static \RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel|null track(string|\BackedEnum $event, array<string, mixed> $properties = [], \Illuminate\Contracts\Auth\Authenticatable|null $user = null)
+ *
  * @see \RefactorCircus\Spotlight\Spotlight
  */
 final class Spotlight extends Facade
