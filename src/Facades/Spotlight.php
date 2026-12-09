@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Facade;
  *
  * @method static \RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel|null track(string|\BackedEnum $event, array<string, mixed> $properties = [], \Illuminate\Contracts\Auth\Authenticatable|null $user = null)
  * @method static void extend(string $driver, class-string<\RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination> $formatter)
+ * @method static \RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry destinations()
  *
  * @see \RefactorCircus\Spotlight\Spotlight
  */

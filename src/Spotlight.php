@@ -59,4 +59,14 @@ final class Spotlight
     {
         $this->container->make(DestinationRegistry::class)->extend($driver, $formatter);
     }
+
+    /**
+     * The destination registry: the configured destinations, their Impex
+     * channels, filters and schedules, and the registered drivers. The same
+     * singleton the delivery flow and the commands read.
+     */
+    public function destinations(): DestinationRegistry
+    {
+        return $this->container->make(DestinationRegistry::class);
+    }
 }

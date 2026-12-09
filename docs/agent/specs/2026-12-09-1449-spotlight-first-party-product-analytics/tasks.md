@@ -59,7 +59,7 @@ criteria: 12, 20, 21, 26
 
 - [x] 5.1 Write tests with Impex::run() on the sync queue and Testing\Flows asserts: completed run advances the cursor; failing page leaves it and a rerun delivers; settle window respected; max_per_run cap; empty window doesn't block the next run; overlapping start skipped while last_run_id is unfinished; minute-slot idempotency dedupes a double fire; one schedule entry per destination; batch item payloads hold id bounds only (no event data); non-matching events skipped with cursor moving past; re-entrancy during delivery; good destination delivers beside a bad one.
 - [x] 5.2 Implement TrackedEventPageSource, ClaimWindowAction, AdvanceCursorAction (monotonic), SendTrackedEventPageAction (formats the page, Impex::send, throws on failed receipt, run id in links) and DeliverFlow (handle(string $destination, ?array $window = null), batch()->tries(delivery.tries)->allowFailures(0)).
-- [ ] 5.3 Implement DeliverySchedule (one console Schedule entry per destination calling Impex::run with the minute-slot key and the unfinished-run skip) and Spotlight::extend()/destinations() on the entry point and facade.
+- [x] 5.3 Implement DeliverySchedule (one console Schedule entry per destination calling Impex::run with the minute-slot key and the unfinished-run skip) and Spotlight::extend()/destinations() on the entry point and facade.
 - [x] 5.4 Run vendor/bin/pest; all green.
 
 ## Group 6: Replay, prune and forget

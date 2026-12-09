@@ -211,3 +211,22 @@ Delivery flow and schedule (criteria 12, 20, 21, 26). Tasks 5.1, 5.2 and 5.4 are
   - `docs/agent/standards-feedback.md`: an `actions/actions-events` row for the three Impex actions. The spec's "Departures from standards" names this departure.
   - `src/Domains/TrackedEvent/Services/EventCapture.php`, `src/Domains/TrackedEvent/TrackedEventServiceProvider.php`, `tests/Feature/Capture/TrackTest.php`: a one-line import reorder by Pint. The D-024 commit `1f0f9a2` left them failing `composer lint:check`.
 - The schedule entries are added only when running in console, since the console `Schedule` resolves only there.
+
+## Group 5 (destinations())
+
+Finishes task 5.3 with `Spotlight::destinations()`, per D-025.
+
+### Files
+
+- `src/Spotlight.php`: `destinations(): DestinationRegistry` returns the registry singleton from the container.
+- `src/Facades/Spotlight.php`: the matching `@method static \RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry destinations()` line.
+- `tests/Feature/Delivery/EntryPointTest.php`: `destinations()` returns the same singleton as the container and the entry point; it lists the configured destinations and their channels; a formatter registered with `Spotlight::extend()` shows up through `destinations()` and resolves; the facade documents `extend()` and `destinations()`, and the method takes no parameters and returns `DestinationRegistry`.
+
+### Tests
+
+- The new test failed before the code existed (undefined method, missing `@method` line).
+- `composer test:unit`: 370 passed (1003 assertions). `composer analyse`: 0 errors. `composer lint:check`: passes.
+
+### Deviations
+
+- None. Group 9's reflection test (criterion 36) still covers the whole facade docblock; this group checks only its own two lines.
