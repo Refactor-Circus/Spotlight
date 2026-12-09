@@ -45,7 +45,7 @@ it('documents extend() and destinations() on the facade', function (): void {
     $docblock = (string) (new ReflectionClass(Spotlight::class))->getDocComment();
 
     expect($docblock)
-        ->toContain('@method static void extend(string $driver, class-string<\RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination> $formatter)')
+        ->toContain('@method static void extend(string $driver, class-string<\RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination> $formatter, array<int, string> $secretKeys = [])')
         ->toContain('@method static \RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry destinations()');
 
     $method = new ReflectionMethod(SpotlightEntryPoint::class, 'destinations');

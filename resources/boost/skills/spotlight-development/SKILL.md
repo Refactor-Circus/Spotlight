@@ -36,9 +36,9 @@ Use this skill when a Laravel application or package needs product analytics wit
 ### 3. Configure destinations
 
 - Each `spotlight.destinations` entry becomes the Impex outbound channel `spotlight.{name}`: `driver` (`segment`, `elasticsearch`, `log` or a custom one), `events` (`*`, exact names, `Prefix*`), `schedule` (cron, every minute by default) and `batch_size`.
-- Secrets go only in `write_key` and `regulations_token` (the channel's credentials). Every other key (`index`, `connection`, `workspace`, `channel`, `user_key`) lands in the channel's options, which Impex shows.
-- Tune delivery with `spotlight.delivery`: `settle_seconds` (the settle window, 30), `max_per_run`, `tries`, and `body_policy` (`failures` by default: the ledger keeps only failed page bodies).
-- For a custom destination, register a formatter implementing `RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination` with `Spotlight::extend('name', Formatter::class)` and a transport of the same name with `Impex::transports()->extend()`. `Spotlight::destinations()` returns the destination registry.
+- Secrets go only in secret keys, which land in the channel's credentials: the built-in `write_key` and `regulations_token`, keys listed in `spotlight.delivery.secret_keys` (empty by default), and keys a driver names to `Spotlight::extend()`. Every other key (`index`, `connection`, `workspace`, `channel`, `user_key`, a custom `url`) lands in the channel's options, which Impex's `describe()`, API and MCP show.
+- Tune delivery with `spotlight.delivery`: `settle_seconds` (the settle window, 30), `max_per_run`, `tries`, `body_policy` (`failures` by default: the ledger keeps only failed page bodies) and `secret_keys`.
+- For a custom destination, register a formatter implementing `RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination` with `Spotlight::extend('name', Formatter::class, ['api_key'])` (the third argument, optional, names the driver's secret keys) and a transport of the same name with `Impex::transports()->extend()`; the transport reads secrets from `$channel->credentials`. `Spotlight::destinations()` returns the destination registry.
 
 ### 4. Operate it
 
@@ -125,7 +125,7 @@ $fake->assertSentTo('segment', 'Report Exported');
 ## Anti-patterns
 
 - Putting personal data or secrets in properties under keys that don't say so: redaction is by key only.
-- Putting a destination secret in any key other than `write_key` or `regulations_token`: other keys are shown by Impex.
+- Putting a destination secret in a key that isn't a secret key (`write_key`, `regulations_token`, one in `spotlight.delivery.secret_keys` or one named to `Spotlight::extend()`): other keys are shown by Impex.
 - Using a closure in `spotlight.events`, or expecting guests to be tracked.
 - Forgetting the scheduler or `impex:tick`, then wondering why nothing is delivered.
 - Listening for every event (`Event::listen('*')`) to feed Spotlight; tag or map events instead.

@@ -484,3 +484,44 @@ Fake, README and Boost skill (criteria 36, 37, 38, 39). Tasks 9.1 to 9.4 are don
 - **Forget naming (architecture/naming).** The departure is recorded in `docs/agent/standards-feedback.md`, not fixed by a rename. Renaming `UserController::forget`/`ForgetUserRequest` would change the `users.forget` route name and the OpenAPI operation that the generated TS client exposes.
 - Files outside the findings' list: `src/Console/ForgetCommand.php` (the Segment warning), `README.md`, `docs/agent/standards-feedback.md`, and the tests named above.
 - Ran: `composer test:unit` 687 passed (2002 assertions); `composer lint:check` passes; `composer analyse` 0 errors.
+
+## Group 10
+
+Rework 1: configurable secret keys for custom drivers (D-028).
+
+- **Config.** `spotlight.delivery.secret_keys`, default `[]`, documented in the Delivery banner; the Destinations banner now says the listed and `extend()` keys go to `credentials` too.
+- **Entry point and facade.** `Spotlight::extend(string $driver, string $formatter, array $secretKeys = [])`, and the matching `@method` line, with `array<int, string> $secretKeys = []`. It is `array<int, string>`, not `list<string>`, because `FacadeTest` maps the docblock type to the PHP type by dropping generics.
+- **DestinationRegistry.**
+  - A destination's secret keys are the built-in `write_key` and `regulations_token`, plus `spotlight.delivery.secret_keys` (every destination), plus the keys its driver passed to `extend()` (only that driver's destinations).
+  - Non-string or empty entries are ignored, and so are Spotlight's own keys (`driver`, `events`, `schedule`, `batch_size`), so they never leave the entry.
+  - Those keys go to the channel's `credentials`, and are kept out of its `options` and the formatter's `$options`.
+  - Calling `extend()` again adds to the driver's earlier keys and never drops one, so a later call can't leak a key.
+- **Late extend().** A host usually calls `Spotlight::extend()` in its own `boot()`, which runs after Spotlight's provider has merged the channels into `impex.channels`. So `registerChannels()` now remembers the definitions it merged. When `extend()` adds secret keys after that, it merges them again: an entry still as Spotlight left it is replaced, and a channel the host defined is left alone. Under `config:cache`, the cache is built after a full boot, so it already holds the routed channels.
+- **Tests.** `tests/Feature/Destinations/SecretKeysTest.php` covers:
+  - `api_key` routed from config and from `extend()`, before and after boot
+  - absent from `describe()` (both ways) and from the formatter options
+  - received by a recording transport through `$channel->credentials` (both ways)
+  - `extend()` keys limited to that driver
+  - built-ins still routed beside the listed keys
+  - Spotlight's own keys and junk entries never treated as secrets
+  - a host-defined channel left alone
+
+  `ConfigTest` adds the `delivery.secret_keys => []` default and a banner check.
+- **Docs.** README Destinations list, Custom destinations (the `extend()` third argument, the `secret_keys` config, and reading `$channel->credentials`), and the config table row. Boost skill: step 3 and the anti-pattern.
+- **Files:**
+  - `config/spotlight.php`
+  - `src/Domains/Destination/Services/DestinationRegistry.php`
+  - `src/Spotlight.php`
+  - `src/Facades/Spotlight.php`
+  - `tests/Feature/Destinations/SecretKeysTest.php`
+  - `tests/Feature/ConfigTest.php`
+  - `README.md`
+  - `resources/boost/skills/spotlight-development/SKILL.md`
+  - `tests/Feature/Delivery/EntryPointTest.php`
+- **Deviations from the group's file list:**
+  - The Boost skill lives at `resources/boost/skills/spotlight-development/SKILL.md`, which `BoostSkillTest` reads. The task named `resources/boost/skills/spotlight/SKILL.md`, which does not exist.
+  - `tests/Feature/Delivery/EntryPointTest.php` (group 5) asserted the old `extend()` `@method` line word for word, so its expected line is updated.
+- **Ran:**
+  - `composer test:unit`: 701 passed (2041 assertions)
+  - `composer analyse`: 0 errors
+  - `composer lint:check`: passes

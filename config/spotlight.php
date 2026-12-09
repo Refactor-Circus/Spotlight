@@ -262,6 +262,13 @@ return [
     |                 channels: `all`, `failures` (the default) or `none`.
     |                 Bodies hold event properties, which may be personal
     |                 data.
+    | secret_keys:    Extra destination keys that are secrets, such as a
+    |                 custom driver's `api_key`. Like the built-in
+    |                 `write_key` and `regulations_token`, they go in the
+    |                 Impex channel's `credentials`, which are never shown,
+    |                 instead of its `options`. A custom driver can also
+    |                 name its own as the third argument of
+    |                 Spotlight::extend(). None by default.
     |
     */
 
@@ -270,6 +277,7 @@ return [
         'max_per_run' => 50000,
         'tries' => 5,
         'body_policy' => 'failures',
+        'secret_keys' => [],
     ],
 
     /*
@@ -298,10 +306,11 @@ return [
     | - elasticsearch: `index`, and `connection`, the Stretch connection.
     | - log:           `channel`, the log channel written to.
     |
-    | Secrets (`write_key`, `regulations_token`) go in the Impex channel's
-    | `credentials`, which are never shown. Every other key goes in its
-    | `options`, which Impex's describe(), API and MCP tools show: never put
-    | a secret anywhere else. Read secrets from the environment:
+    | Secrets (`write_key`, `regulations_token`, and the keys listed in
+    | `delivery.secret_keys` or passed to Spotlight::extend()) go in the Impex
+    | channel's `credentials`, which are never shown. Every other key goes in
+    | its `options`, which Impex's describe(), API and MCP tools show: never
+    | put a secret anywhere else. Read secrets from the environment:
     |
     |     'segment' => [
     |         'driver' => 'segment',

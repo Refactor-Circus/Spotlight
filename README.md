@@ -197,8 +197,8 @@ Each entry of `spotlight.destinations` is a destination. It becomes an Impex out
 
 - the transport Spotlight registers with Impex for its `driver`: `segment`, `elasticsearch` or `log`
 - the body policy from `spotlight.delivery.body_policy`
-- the secret keys (`write_key`, `regulations_token`) in its `credentials`, which Impex never shows
-- every other driver key (`index`, `connection`, `workspace`, `channel`, `user_key`) in its `options`, which Impex's `describe()`, API and MCP tools do show. Never put a secret anywhere but the keys above.
+- the secret keys in its `credentials`, which Impex never shows: the built-in `write_key` and `regulations_token`, any key listed in `spotlight.delivery.secret_keys`, and any key the destination's driver named to `Spotlight::extend()` (see [Custom destinations](#custom-destinations))
+- every other driver key (`index`, `connection`, `workspace`, `channel`, `user_key`) in its `options`, which Impex's `describe()`, API and MCP tools do show. Never put a secret in a key that isn't one of the secret keys above.
 
 A channel of the same name you define in `impex.channels` yourself is left alone, and one stored in Impex at runtime wins over both, as Impex resolves channels.
 
@@ -295,16 +295,33 @@ use App\Analytics\WebhookTransport;
 use RefactorCircus\Impex\Facades\Impex;
 use RefactorCircus\Spotlight\Facades\Spotlight;
 
-Spotlight::extend('webhook', WebhookFormatter::class);
+// The third argument names the driver's secret keys: they go in the channel's credentials.
+Spotlight::extend('webhook', WebhookFormatter::class, ['api_key']);
 Impex::transports()->extend('webhook', fn ($app) => $app->make(WebhookTransport::class));
 ```
 
 ```php
 // config/spotlight.php
 'destinations' => [
-    'hooks' => ['driver' => 'webhook', 'url' => 'https://hooks.example.com/analytics'],
+    'hooks' => [
+        'driver' => 'webhook',
+        'url' => 'https://hooks.example.com/analytics',
+        'api_key' => env('HOOKS_API_KEY'),
+    ],
 ],
 ```
+
+**Secrets of a custom driver.** A key holding a secret, such as `api_key` above, must be named as a secret, or it lands in the channel's `options`, which Impex's `describe()`, API and MCP tools show. Name it either as the third argument of `Spotlight::extend()` (for that driver's destinations), or in `spotlight.delivery.secret_keys` (for every destination):
+
+```php
+// config/spotlight.php
+'delivery' => [
+    // ...
+    'secret_keys' => ['api_key'],
+],
+```
+
+Either way it goes in the channel's `credentials` beside `write_key` and `regulations_token`, and is left out of the formatter's `$options`. Your transport reads it from the channel it is handed, `$channel->credentials['api_key']`. `secret_keys` is empty by default.
 
 The transport implements Impex's `Transport` contract and records each send in the ledger with Impex's `MessageRecorder`, as Impex's own transports do. A transport that also implements `RefactorCircus\Spotlight\Domains\Destination\Contracts\ForgetsUsers` is asked to forget users (see below).
 
@@ -494,7 +511,7 @@ Every section of `config/spotlight.php` has a comment explaining it.
 | `spotlight.client` | `POST /track`: the `events` allowlist (empty), `guards` (`['api']`), `max_properties`, `max_depth`, `max_bytes` and `rate_limit`. |
 | `spotlight.context` | `hash_ip`: store an HMAC of the ip (off). |
 | `spotlight.retention_days` | Days kept before `spotlight:prune` deletes them (365; `null` keeps forever). |
-| `spotlight.delivery` | `settle_seconds` (30), `max_per_run` (50000), `tries` (5) and `body_policy` (`failures`). |
+| `spotlight.delivery` | `settle_seconds` (30), `max_per_run` (50000), `tries` (5), `body_policy` (`failures`) and `secret_keys` (`[]`, extra destination keys sent as channel credentials). |
 | `spotlight.destinations` | Where events are delivered, by name (none). |
 | `spotlight.routes` | `enabled`, `prefix` (`api/spotlight`) and `middleware` (`['api', 'auth:api']`) of the JSON API. |
 | `spotlight.mcp` | The web and local MCP servers. |

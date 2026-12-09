@@ -93,6 +93,7 @@ it('defaults each key to its documented value', function (string $key, mixed $de
     'delivery.max_per_run' => ['delivery.max_per_run', 50000],
     'delivery.tries' => ['delivery.tries', 5],
     'delivery.body_policy' => ['delivery.body_policy', 'failures'],
+    'delivery.secret_keys' => ['delivery.secret_keys', []],
     'destinations' => ['destinations', []],
     'routes.enabled' => ['routes.enabled', true],
     'routes.prefix' => ['routes.prefix', 'api/spotlight'],
@@ -156,6 +157,15 @@ it('documents that destination secrets go in the Impex channel\'s credentials, n
         ->and($section)->toContain('options')
         ->and($section)->toContain('write_key')
         ->and($section)->toContain('regulations_token');
+});
+
+it('documents delivery.secret_keys as routing extra destination keys to the credentials (D-028)', function (): void {
+    $source = (string) file_get_contents(spotlightConfigPath());
+    $banner = Str::of($source)->after('| Delivery')->before('*/')->toString();
+
+    expect($banner)->toContain('secret_keys')
+        ->and($banner)->toContain('credentials')
+        ->and($banner)->toContain('Spotlight::extend()');
 });
 
 it('names the authentication middleware in each section that exposes routes', function (): void {

@@ -59,11 +59,17 @@ final class Spotlight
      * the transport registered with `Impex::transports()->extend()` under
      * the same name. Lasts for the process.
      *
+     * `$secretKeys` names the driver's destination keys that are secrets,
+     * such as an `api_key` (D-028): like `write_key` and the keys in
+     * `spotlight.delivery.secret_keys`, they go in the Impex channel's
+     * credentials, which Impex never shows, never in its options.
+     *
      * @param  class-string<Destination>  $formatter
+     * @param  array<int, string>  $secretKeys
      */
-    public function extend(string $driver, string $formatter): void
+    public function extend(string $driver, string $formatter, array $secretKeys = []): void
     {
-        $this->container->make(DestinationRegistry::class)->extend($driver, $formatter);
+        $this->container->make(DestinationRegistry::class)->extend($driver, $formatter, $secretKeys);
     }
 
     /**
