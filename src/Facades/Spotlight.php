@@ -7,9 +7,12 @@ namespace RefactorCircus\Spotlight\Facades;
 use Illuminate\Support\Facades\Facade;
 
 /**
+ * Spotlight's static API. Every public method of the entry point has a
+ * matching `@method` line here.
+ *
  * @see \RefactorCircus\Spotlight\Spotlight
  */
-class Spotlight extends Facade
+final class Spotlight extends Facade
 {
     protected static function getFacadeAccessor(): string
     {

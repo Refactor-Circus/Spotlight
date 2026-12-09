@@ -42,7 +42,8 @@
     },
     "autoload": {
         "psr-4": {
-            "RefactorCircus\\Spotlight\\": "src/"
+            "RefactorCircus\\Spotlight\\": "src/",
+            "RefactorCircus\\Spotlight\\Database\\Factories\\": "database/factories/"
         }
     },
     "autoload-dev": {

@@ -4,27 +4,36 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Spotlight;
 
-use Illuminate\Support\ServiceProvider;
-use RefactorCircus\Spotlight\Console\Commands\SpotlightCommand;
+use RefactorCircus\Keystone\Packages\Package;
+use RefactorCircus\Keystone\Support\PackageServiceProvider;
+use RefactorCircus\Spotlight\Domains\DomainServiceProvider;
+use RefactorCircus\Spotlight\Mcp\SpotlightServer;
 
-class SpotlightServiceProvider extends ServiceProvider
+final class SpotlightServiceProvider extends PackageServiceProvider
 {
-    /**
-     * Register any application services.
-     */
+    protected function definition(): Package
+    {
+        return Package::make('spotlight', __NAMESPACE__)->label('Spotlight')->server(SpotlightServer::class);
+    }
+
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/spotlight.php', 'spotlight');
 
+        $this->registerPackage();
+
         $this->app->singleton(Spotlight::class);
+
+        $this->app->register(DomainServiceProvider::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        $this->loadRoutesFrom(__DIR__.'/../routes/spotlight.php');
+        $this->registerPolicies();
+        $this->registerNotFoundResponses();
+        $this->registerMcpServer();
+
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         if (! $this->app->runningInConsole()) {
             return;
@@ -37,9 +46,5 @@ class SpotlightServiceProvider extends ServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], ['spotlight', 'spotlight-migrations']);
-
-        $this->commands([
-            SpotlightCommand::class,
-        ]);
     }
 }

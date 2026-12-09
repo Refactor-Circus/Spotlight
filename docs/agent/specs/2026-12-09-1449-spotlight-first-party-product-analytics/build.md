@@ -33,3 +33,35 @@ Wire the package into the suite (criterion 1).
 - `composer.local.json` sets `minimum-stability: dev` and gives `../Stretch` `versions: 2.1.x-dev`. The sibling path repositories only offer `dev-main` builds and are canonical, so `^2.1`/`^2.2` would not resolve under `stable`; Stretch has no tag and no branch alias at all. Local file only; the committed `composer.json` keeps the spec's constraints.
 - Files outside the group's list: `tests/Fixtures/RecordingStretchClient.php` (the fake task 1.4 asks for; `tests/Fixtures/**` belongs to group 3, which has not started).
 - Not resolvable from VCS yet (CI): `refactor-circus/keystone ^2.2` until Keystone PR #19 merges and is tagged, and `refactor-circus/stretch ^2.1`, because Stretch has no tags (`gh api repos/Refactor-Circus/Stretch/tags` is empty) and no branch alias.
+
+## Group 2
+
+Package shape, config, models and migrations (criteria 2, 18).
+
+### Files
+
+- `config/spotlight.php`: a banner per section, each naming its key, for every key of criterion 2, plus the suite's shared sections (`database`, `routes.enabled`, `mcp.web`/`mcp.local`, `authorization.enabled`, `policies`) in Keystone's `ConfigShape` order. Fresh install: `destinations` and `client.events` empty, `limits.max_bytes` 65536, `client.guards` `['api']`, `retention_days` 365, `delivery` 30 / 50000 / 5 / `failures`, `queue.sync` false, `context.hash_ip` false. The Destinations banner documents `write_key`/`regulations_token` as going to the Impex channel's `credentials`, everything else to `options`, with a Segment and an Elasticsearch example.
+- `src/SpotlightServiceProvider.php`: on Keystone's `PackageServiceProvider`; `definition()` registers `spotlight` (label Spotlight, `SpotlightServer`); merges config, registers the package, the `Spotlight` singleton and `DomainServiceProvider`; boots policies, not-found responses, the MCP server and migrations; publishes `spotlight`/`spotlight-config`/`spotlight-migrations` in console.
+- `src/Spotlight.php`, `src/Facades/Spotlight.php`: the entry point and facade shells (no public methods yet; groups 3, 5, 6 and 9 add them with their `@method` lines).
+- `src/Support/Tables.php`: `tracked_events`, `destination_cursors` on Keystone's `Tables` (connection from `spotlight.database.connection`).
+- `src/Exceptions/SpotlightException.php` (abstract, on Keystone's `PackageException`) and `UnknownDestinationException` (`forDestination($destination, ?$driver)`, readonly `destination`/`driver`, status 404).
+- `src/Http/Requests/Request.php`, `src/Mcp/Requests/Request.php`, `src/Policies/Policy.php` (adds `holds()`: a guest holds no permission), `src/Mcp/SpotlightServer.php` (no tools yet).
+- `src/Domains/DomainServiceProvider.php` (private `$providers` loop), `TrackedEvent/TrackedEventServiceProvider.php`, `Destination/DestinationServiceProvider.php` (empty until groups 3 and 4 wire them).
+- `src/Domains/TrackedEvent/Models/TrackedEventModel.php`: bigint id, `HasUuids` on `uuid` only (the id stays the incrementing key), route key `uuid`, `user` morphTo, array casts, no `updated_at`, `MassPrunable` on `occurred_at` (none when `retention_days` is null).
+- `src/Domains/Destination/Models/DestinationCursorModel.php`: string key `destination`, integer `position`, `last_run_id`.
+- Lifecycle events: `TrackedEvent{Hook}Event` and `DestinationCursor{Hook}Event` for the ten hooks of a model without soft deletes.
+- `TrackedEventPolicy` (`viewAny`/`view`: `spotlight.events.view`; `forget`: `spotlight.users.forget`), `DestinationPolicy` (`viewAny`/`view`: `spotlight.destinations.view`).
+- `database/factories/TrackedEventFactory.php` (`forUser()` state), `DestinationCursorFactory.php`.
+- `database/migrations/2026_12_10_000001_create_spotlight_tables.php`: the Tables design; `created_at` defaults to the current time so a query-builder insert always has one for the settle window; `last_run_id` is a ulid (Impex's run id); no foreign keys (the tables may sit on their own connection).
+
+### Tests
+
+- Written: `tests/Feature/PackageShapeTest.php`, `ConfigTest.php`, `MigrationsTest.php`, `ModelsTest.php`.
+- Run: `vendor/bin/phpstan analyse` 0 errors; `vendor/bin/pint` clean. The Pest suite was not run here (the gate runs it).
+
+### Deviations
+
+- Files outside the group's list: `composer.json` (and the gitignored `composer.local.json`) gain the `RefactorCircus\Spotlight\Database\Factories\` autoload entry the factories need; `src/Domains/Destination/Events/DestinationCursor*Event.php` (the cursor's lifecycle events, which task 2.4 asks for); the scaffold's `routes/spotlight.php`, `src/Console/Commands/SpotlightCommand.php`, `tests/Feature/ExampleTest.php` and the placeholder migration are removed (the test asserted the placeholder config and command, and the migration created a literal-named table).
+- Config keys beyond criterion 2's list, each required by a standard or the suite pattern: `database.connection` (architecture/configuration), `routes.enabled` and `authorization.enabled` (Keystone's `ConfigShape`, which `ConfigTest` asserts). Values criterion 2 leaves open: `client.max_properties` 50, `client.max_depth` 5, `client.max_bytes` 32768, `client.rate_limit` `{attempts: 60, decay_seconds: 60}`, `queue.connection`/`queue.queue` null, `routes.prefix` `api/spotlight`.
+- The bundled policies are not `final`, as in Keen: the config documents pointing a model at a class of your own, which may extend them.
+- `tests/ArchTest.php` (group 1) does not yet run Keystone's `Arch::modelEventGaps()`, `modelsWithoutPolicies()` or `literalTableNames()`; the models now exist for them to check.
