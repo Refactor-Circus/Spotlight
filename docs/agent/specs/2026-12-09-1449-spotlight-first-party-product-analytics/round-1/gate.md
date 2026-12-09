@@ -1,6 +1,6 @@
 VERDICT: PASS
 
-Gate: composer test (phpstan, pint, pest 674/674 passed, 100% coverage), lint:check, ringside check all passed.
+Gate: composer test (phpstan, pint, pest 708/708 passed, 2060 assertions, 100% coverage), lint:check, ringside check all passed.
 
 Criteria mapping (files under tests/):
 1 ComposerTest, PackageShapeTest, ArchTest

@@ -1,3 +1,5 @@
 VERDICT: PASS
 
-No compat findings. Spotlight has no tagged release (git tag is empty) and main held only the scaffold placeholder (SpotlightCommand, placeholder migration, empty routes file, empty Spotlight class). Removing those, narrowing support to Laravel 13, and making the facade/entry point final break no released API. Public surface (config, events, routes, schema, facade) is new and matches spec.
+No compat findings. Spotlight has no tagged release (the only prior surface was a placeholder skeleton: empty Spotlight class, SpotlightCommand, routes/spotlight.php, placeholder migration), so the diff breaks no released public API, config key, event, route or schema.
+
+Nit: the Spotlight::track() docblock calls TrackedEventName "Keystone's", but D-024 moved it into Spotlight.
