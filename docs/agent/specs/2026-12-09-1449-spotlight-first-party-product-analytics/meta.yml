@@ -19,3 +19,4 @@ runs:
   - { workflow: ring-master-factory, run_id: wf_6f1c0bdc-d98, result: needs-decision, round: 0, date: 2026-12-09 }
   - { workflow: ring-master-factory, run_id: wf_91dd43aa-a68, result: needs-decision, round: 0, date: 2026-12-09 }
   - { workflow: ring-master-factory, run_id: wf_9a9f0f46-89b, result: needs-decision, round: 1, date: 2026-12-09 }
+  - { workflow: ring-master-factory, run_id: wf_fb462d28-c00, result: needs-decision, round: 1, date: 2026-12-09 }

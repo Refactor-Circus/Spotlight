@@ -1,3 +1,3 @@
 VERDICT: PASS
 
-No compat findings. main holds only the untagged scaffold (placeholder config key, placeholder command, placeholder migration, empty routes file) and no release exists, so removing them breaks no consumer. Everything else in the diff is new public surface defined by the spec.
+No compat findings. Spotlight has no tagged release (git tag is empty) and main held only the scaffold placeholder (SpotlightCommand, placeholder migration, empty routes file, empty Spotlight class). Removing those, narrowing support to Laravel 13, and making the facade/entry point final break no released API. Public surface (config, events, routes, schema, facade) is new and matches spec.

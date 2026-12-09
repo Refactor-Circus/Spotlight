@@ -115,3 +115,12 @@ criteria: 2, 22, 36, 38
 - [x] 10.1 Write tests: a custom driver registered with `Spotlight::extend()` whose destination entry has `api_key` keeps it out of the Impex channel options and `describe()` when `api_key` is listed in `spotlight.delivery.secret_keys` or passed to `extend()`, and it reaches the transport through credentials; built-in `write_key`/`regulations_token` still routed; config default `secret_keys` is `[]` (D-028).
 - [x] 10.2 Add `spotlight.delivery.secret_keys` (banner documents it), the optional secret-keys argument on `Spotlight::extend()` (facade @method updated), and route the merged list in `DestinationRegistry`; update README and the Boost skill.
 - [x] 10.3 Run vendor/bin/pest; all green.
+
+## Group 11: Rework 2: hash the session id
+depends on: 10
+files: src/Domains/TrackedEvent/Services/EventCapture.php, tests/Feature/Capture/ContextTest.php, README.md, resources/boost/skills/spotlight/SKILL.md
+criteria: 8, 38
+
+- [ ] 11.1 Write tests: with a session, `context.session_id` equals `hash_hmac('sha256', <session id>, <app key>)` and never the raw id; the same session gives the same value across events; no session, no key (D-029).
+- [ ] 11.2 Hash the session id in EventCapture with the same keyed HMAC helper as the ip; document it (and the APP_KEY rotation note) in README and the Boost skill.
+- [ ] 11.3 Run vendor/bin/pest; all green.

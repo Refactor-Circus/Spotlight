@@ -363,3 +363,7 @@ Spotlight builds against tagged Keystone `^2.1`. Packages that tag their events 
 ## Addendum 2026-12-09 (D-024)
 
 `Contracts\Trackable`, `Concerns\TracksEvent` and `Enums\TrackedEventName` live in Spotlight (`RefactorCircus\Spotlight\...`), with their unit and feature tests from the closed Keystone spec `trackable-events`. Spotlight requires Keystone `^2.1`. A package that tags its events requires Spotlight and turns capture off with `spotlight.enabled` when it doesn't want it.
+
+## Addendum (2026-12-09)
+
+- D-029: criterion 8's `session_id` is an HMAC of the session id keyed by the app key (same keying as the hashed ip), never the raw id. Rotating `APP_KEY` changes every later session hash.

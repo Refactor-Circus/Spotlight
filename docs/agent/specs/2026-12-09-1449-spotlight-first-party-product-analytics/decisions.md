@@ -115,3 +115,9 @@
 - Rationale: user chose the recommended option; a custom driver's `api_key` must never appear in Impex `describe()`, the API or MCP.
 - Date: 2026-12-09
 - Raised by: review round 1 (security)
+
+## D-029: Should context.session_id store the raw session id or an HMAC of it?
+- Choice: An HMAC of the session id keyed by the app key, as the ip is hashed. The raw session id is never stored, sent to a destination or shown.
+- Rationale: user chose the recommended option; a raw session id is credential-adjacent and would be copied into Segment and Elasticsearch.
+- Date: 2026-12-09
+- Raised by: review round 1 (security)
