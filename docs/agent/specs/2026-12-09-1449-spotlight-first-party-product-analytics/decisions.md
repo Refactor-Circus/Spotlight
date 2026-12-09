@@ -85,3 +85,9 @@
 - Rationale: user's new suite direction: "packages can just require whatever packages they need from other packages and just disable the parts they don't want to use ... keystone should just be a helper package for reusable code that isn't package specific." Keystone's `UnauditedActionEvent` is moving to Keen in a later Keystone major; Spotlight adapts then.
 - Date: 2026-12-09
 - Raised by: user (suite direction change)
+
+## D-025: What should Spotlight::destinations() return?
+- Choice: The `DestinationRegistry` singleton: `destinations(): DestinationRegistry`, as Impex's `flows()`/`channels()` return their registries.
+- Rationale: user chose the recommended option.
+- Date: 2026-12-09
+- Raised by: build (group 5 implementer)
