@@ -351,8 +351,8 @@ $forgotten->destinations;  // ['segment' => 'forgotten', 'audit-log' => 'not sup
 
 `--type` defaults to the morph class of your `auth.providers.users.model`. The user is named by the type and key their events store, so it works after the user row is gone. Each destination is `forgotten`, `failed` or `not supported`:
 
-- Elasticsearch deletes the user's documents by query on `userId`.
-- Segment receives a `SUPPRESS_WITH_DELETE` regulation through its Public API, only when the destination has `regulations_token` and `workspace`.
+- Elasticsearch deletes the user's documents by query on `userType` and `userId`.
+- Segment receives a `SUPPRESS_WITH_DELETE` regulation through its Public API, only when the destination has `regulations_token` and `workspace`. Segment knows a user by `userId` alone, with no user type: if two of your user types share a key (user 5 and admin 5), forgetting one forgets the other's data at Segment too, and `spotlight:forget` warns about it. A `user_key` that is unique across user types, such as an email, avoids this.
 - Every other destination is listed as "not supported".
 
 Each request to a destination goes through Impex, so it is in the ledger. Forgetting is also `POST {prefix}/users/forget` and the `forget-spotlight-user-tool` MCP tool. Replay, prune and forget are audited by Keen when it is installed; recording and tracking are not.

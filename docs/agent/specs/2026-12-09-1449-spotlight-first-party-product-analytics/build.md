@@ -463,3 +463,24 @@ Fake, README and Boost skill (criteria 36, 37, 38, 39). Tasks 9.1 to 9.4 are don
 - Ran in the worktree: `composer test:unit` (Pest 674 passed, 1961 assertions), `composer test` (PHPStan 0 errors, Pint clean, type coverage 100%, Pest 674 passed) and `ringside check` (passes).
 - Checked against criteria 36 to 39: the facade's `@method` lines match the entry point (`track`, `extend`, `destinations`, `forget`, `fake`), `SpotlightFake` offers the four assertions, and each has a passing and a failing test. The README, CHANGELOG and Boost skill are covered by `DocsTest` and `BoostSkillTest`.
 - Changed: nothing in the group's code or tests. Deviations are as listed in "## Group 9".
+
+## Review fixes (round 1)
+
+- **Forget at destinations by user type (data-exposure).** `ElasticsearchTransport::forget()` now deletes by query on both `userType` and `userId` (each as a keyword or a `.keyword` subfield, in a `bool.filter`), so forgetting `admin:5` leaves `user:5`'s documents. Segment's regulations have no user type. `SegmentTransport` documents the limit, `spotlight:forget` warns for each Segment destination that forgot the user, and the README's forget section explains it and suggests a `user_key` unique across types. Tests: the exact ES query in `ForgetUserActionTest`; the warning and its absence in `Commands/ForgetTest`.
+- **No autoload from user_type (injection).** `SegmentTransport` resolves the user model only through `Relation::getMorphedModel()` or a class already loaded (`class_exists($class, false)`) that extends `Model`. Otherwise it names the stored key alone. Test: a spy autoloader never sees the unloaded class name, and the regulation names only the stored key.
+- **message_id race (authorization).** `TrackEventAction` re-runs `sentBy()` on the event `EventCapture::client()` returns. When another user's insert won the race, it throws the same 422 on `message_id` and never returns their event. Test in `Http/TrackTest`: a listener on `TrackedEventRecordingActionEvent` stores another user's row with the same uuid; the answer is 422 and does not include their properties.
+- **Arch rules (testing/arch-tests).** `tests/ArchTest.php` adds:
+  - actions extend Keystone's `Action`;
+  - `handle()` takes no array;
+  - every Data declares `rules()` and is final readonly (`Arch::dataWithoutRules`);
+  - every mutating action dispatches its event pair (`Arch::actionEventGaps`);
+  - actions write only inside a transaction (`Arch::writesOutsideTransactions`);
+  - HTTP requests extend the base `Request` and declare their own `persist()`;
+  - HTTP and MCP requests never call `Data::from(`;
+  - controllers use no `Illuminate\Database`, `DB`, `Tables` or model namespace;
+  - models extend `Model` and end in `Model`.
+
+  The exceptions are listed by class with a comment, not with `->ignoring()`, because these rules are closures over Keystone's finders. They are the three Impex actions (standards-feedback, actions/actions-events) and the three read actions, which have no events by the standard. `writesOutsideTransactions` needs no exception: `pruneAll()` is not a write call it matches, and `RecordTrackedEventAction`'s `insertOrIgnore` is inside a transaction. The new rules were checked against the real files and are not vacuous: without the exclusions, `actionEventGaps` names exactly those six classes.
+- **Forget naming (architecture/naming).** The departure is recorded in `docs/agent/standards-feedback.md`, not fixed by a rename. Renaming `UserController::forget`/`ForgetUserRequest` would change the `users.forget` route name and the OpenAPI operation that the generated TS client exposes.
+- Files outside the findings' list: `src/Console/ForgetCommand.php` (the Segment warning), `README.md`, `docs/agent/standards-feedback.md`, and the tests named above.
+- Ran: `composer test:unit` 687 passed (2002 assertions); `composer lint:check` passes; `composer analyse` 0 errors.

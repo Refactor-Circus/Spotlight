@@ -46,6 +46,29 @@ it('takes the user type from the default auth provider\'s model when --type is l
     expect(TrackedEventModel::query()->pluck('uuid')->all())->toBe([$other->uuid]);
 });
 
+it('warns that Segment forgets by user id alone, across user types', function (): void {
+    Destinations::configure([
+        'segment' => ['driver' => 'segment', 'regulations_token' => 'sgp_token', 'workspace' => 'acme'],
+        'logs' => ['driver' => 'log', 'channel' => 'null'],
+    ]);
+    Http::fake([SegmentTransport::REGULATIONS_ENDPOINT => Http::response(['data' => []])]);
+
+    $this->artisan('spotlight:forget', ['user' => '7', '--type' => 'admin'])
+        ->expectsOutputToContain('[segment] names the user by id alone')
+        ->doesntExpectOutputToContain('[logs] names the user by id alone')
+        ->assertSuccessful()
+        ->run();
+});
+
+it('gives no Segment warning when no Segment destination forgot the user', function (): void {
+    Destinations::configure(['search' => ['driver' => 'elasticsearch', 'index' => 'tracked-events']]);
+
+    $this->artisan('spotlight:forget', ['user' => '7', '--type' => 'admin'])
+        ->doesntExpectOutputToContain('by id alone')
+        ->assertSuccessful()
+        ->run();
+});
+
 it('fails when a destination failed to forget', function (): void {
     Destinations::configure(['segment' => ['driver' => 'segment', 'regulations_token' => 'sgp_token', 'workspace' => 'acme']]);
     Http::fake([SegmentTransport::REGULATIONS_ENDPOINT => Http::response(['error' => 'down'], 503)]);

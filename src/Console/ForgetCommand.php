@@ -7,8 +7,10 @@ namespace RefactorCircus\Spotlight\Console;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
+use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Actions\ForgetUserAction;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgetUserData;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgottenUser;
 use RefactorCircus\Spotlight\Exceptions\SpotlightException;
 
 /**
@@ -17,8 +19,9 @@ use RefactorCircus\Spotlight\Exceptions\SpotlightException;
  *
  * The user is named by key; their morph type defaults to that of the
  * `users` auth provider's model. Each destination is listed with its
- * outcome, the ones that cannot forget as "not supported". It fails when
- * any destination failed.
+ * outcome, the ones that cannot forget as "not supported". A Segment
+ * destination that forgot the user gets a warning: Segment forgets by id
+ * alone, across user types. It fails when any destination failed.
  */
 final class ForgetCommand extends Command
 {
@@ -28,7 +31,7 @@ final class ForgetCommand extends Command
 
     protected $description = 'Delete a user\'s tracked events and ask the destinations to forget them';
 
-    public function handle(ForgetUserAction $action): int
+    public function handle(ForgetUserAction $action, DestinationRegistry $destinations): int
     {
         $type = $this->option('type');
         $type = is_string($type) && $type !== '' ? $type : $this->defaultType();
@@ -65,7 +68,28 @@ final class ForgetCommand extends Command
             $this->components->twoColumnDetail($destination, $outcome);
         }
 
+        $this->warnAboutSegment($result->destinations, $destinations);
+
         return $result->failed() === [] ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Segment's regulations name a userId with no user type, so a Segment
+     * destination that forgot the user also forgot any other user type's
+     * user sent under the same id.
+     *
+     * @param  array<string, string>  $outcomes
+     */
+    private function warnAboutSegment(array $outcomes, DestinationRegistry $destinations): void
+    {
+        foreach ($outcomes as $destination => $outcome) {
+            if ($outcome === ForgottenUser::FORGOTTEN && $destinations->driver($destination) === 'segment') {
+                $this->components->warn(sprintf(
+                    '[%s] names the user by id alone: Segment has no user type, so data it holds for another user type under the same id is forgotten too.',
+                    $destination,
+                ));
+            }
+        }
     }
 
     /**

@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordingActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\TrackedEventServiceProvider;
+use RefactorCircus\Spotlight\Support\Tables;
 use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
 
 /*
@@ -166,6 +168,33 @@ it('refuses a message_id another user already sent with 422 on message_id', func
         ->assertJsonValidationErrors('message_id');
 
     expect(TrackedEventModel::query()->count())->toBe(1);
+});
+
+it('refuses a message_id another user stored in the race after the first check, without showing their event', function (): void {
+    $messageId = (string) Str::uuid();
+
+    // Another user's request stores the same message_id between this
+    // request's ownership check and its insert, so the insert is ignored.
+    Event::listen(TrackedEventRecordingActionEvent::class, function () use ($messageId): void {
+        Tables::db()->table(Tables::name('tracked_events'))->insert([
+            'uuid' => $messageId,
+            'user_type' => 'admin',
+            'user_id' => '999',
+            'event' => 'Order Completed',
+            'properties' => json_encode(['secret' => 'theirs']),
+            'context' => '{}',
+            'occurred_at' => now()->format('Y-m-d H:i:s'),
+            'created_at' => now()->format('Y-m-d H:i:s'),
+        ]);
+    });
+
+    $this->actingAs(Capture::user())
+        ->postJson(route('spotlight.track.store'), ['event' => 'Order Completed', 'message_id' => $messageId])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('message_id')
+        ->assertDontSee('theirs');
+
+    expect(TrackedEventModel::query()->sole()->user_id)->toBe('999');
 });
 
 it('refuses a message_id that is not a uuid with 422 on message_id', function (): void {

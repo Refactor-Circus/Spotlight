@@ -55,23 +55,21 @@ final class ElasticsearchTransport implements ForgetsUsers, Transport
 
     /**
      * Delete the user's documents from the index: one Stretch
-     * deleteByQuery() on `userId`, recorded in Impex's ledger on the
-     * channel. The query matches `userId` mapped as a keyword or as text
-     * with a `.keyword` subfield, as dynamic mapping makes it. Shard
-     * failures or a thrown exception are a failed receipt.
+     * deleteByQuery() on both `userType` and `userId`, as EventDocument sends
+     * them, so another user type's user with the same key keeps theirs.
+     * Recorded in Impex's ledger on the channel. Each field matches mapped
+     * as a keyword or as text with a `.keyword` subfield, as dynamic mapping
+     * makes it. Shard failures or a thrown exception are a failed receipt.
      */
     public function forget(ChannelConfig $channel, string $userType, string $userKey, array $links = []): Receipt
     {
         $index = $this->string($channel->option('index'))
             ?? throw ChannelUnavailableException::missingOption($channel->name, 'index');
         $connection = $this->string($channel->option('connection'));
-        $body = ['query' => ['bool' => [
-            'should' => [
-                ['term' => ['userId' => $userKey]],
-                ['term' => ['userId.keyword' => $userKey]],
-            ],
-            'minimum_should_match' => 1,
-        ]]];
+        $body = ['query' => ['bool' => ['filter' => [
+            $this->keywordTerm('userId', $userKey),
+            $this->keywordTerm('userType', $userType),
+        ]]]];
         $startedAt = microtime(true);
         $error = null;
 
@@ -153,6 +151,23 @@ final class ElasticsearchTransport implements ForgetsUsers, Transport
             durationMs: $recorded->duration_ms,
             error: $error,
         );
+    }
+
+    /**
+     * An exact match on a field mapped as a keyword, or as text with a
+     * `.keyword` subfield.
+     *
+     * @return array{bool: array{should: list<array{term: array<string, string>}>, minimum_should_match: int}}
+     */
+    private function keywordTerm(string $field, string $value): array
+    {
+        return ['bool' => [
+            'should' => [
+                ['term' => [$field => $value]],
+                ['term' => [$field.'.keyword' => $value]],
+            ],
+            'minimum_should_match' => 1,
+        ]];
     }
 
     /**

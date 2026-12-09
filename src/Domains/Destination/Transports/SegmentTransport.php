@@ -75,6 +75,12 @@ final class SegmentTransport implements ForgetsUsers, Transport
      * the user still exists, and their stored key. The request is recorded
      * in Impex's ledger on the channel, without the token. Any answer
      * outside 2xx is a failed receipt with its status code.
+     *
+     * Segment's regulations name userIds only, with no user type: when two
+     * user types share a key, forgetting one also forgets the other's data
+     * at Segment. `spotlight:forget` says so whenever a Segment destination
+     * forgot a user; a `user_key` that is unique across user types (such as
+     * an email) avoids it.
      */
     public function forget(ChannelConfig $channel, string $userType, string $userKey, array $links = []): Receipt
     {
@@ -302,13 +308,32 @@ final class SegmentTransport implements ForgetsUsers, Transport
             return [$userKey];
         }
 
-        $class = Relation::getMorphedModel($userType) ?? $userType;
-        $user = is_a($class, Model::class, true) ? $class::query()->find($userKey) : null;
+        $class = $this->userModel($userType);
+        $user = $class === null ? null : $class::query()->find($userKey);
         $value = $user instanceof Model ? $user->getAttribute($attribute) : null;
 
         return is_scalar($value) && (string) $value !== '' && (string) $value !== $userKey
             ? [(string) $value, $userKey]
             : [$userKey];
+    }
+
+    /**
+     * The Eloquent model a stored user type names: through the morph map, or
+     * a model class already loaded. The type comes from the caller, so an
+     * unknown class name is never autoloaded; null when it names no model.
+     *
+     * @return class-string<Model>|null
+     */
+    private function userModel(string $userType): ?string
+    {
+        $mapped = Relation::getMorphedModel($userType);
+        $class = $mapped ?? $userType;
+
+        if ($mapped === null && ! class_exists($class, false)) {
+            return null;
+        }
+
+        return is_subclass_of($class, Model::class) ? $class : null;
     }
 
     private function preview(Response $response): ?string

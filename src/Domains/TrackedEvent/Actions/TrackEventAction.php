@@ -58,14 +58,23 @@ final class TrackEventAction extends Action
             $existing = TrackedEventModel::query()->where('uuid', $messageId)->first();
 
             if ($existing !== null) {
-                return $this->sentBy($existing, $user) ? $existing : throw ValidationException::withMessages([
-                    'message_id' => 'The message id has already been taken.',
-                ]);
+                return $this->sentBy($existing, $user) ? $existing : throw $this->taken();
             }
         }
 
         // Written by the recording action in its own transaction, or queued.
-        return $this->capture->client($data->event, $data->properties, $user, $messageId);
+        $trackedEvent = $this->capture->client($data->event, $data->properties, $user, $messageId);
+
+        // Another user may have stored the same message id between the check
+        // above and the insert, which then kept their row: never return it.
+        return $this->sentBy($trackedEvent, $user) ? $trackedEvent : throw $this->taken();
+    }
+
+    private function taken(): ValidationException
+    {
+        return ValidationException::withMessages([
+            'message_id' => 'The message id has already been taken.',
+        ]);
     }
 
     private function sentBy(TrackedEventModel $event, Authenticatable $user): bool

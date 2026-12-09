@@ -98,7 +98,7 @@ it('deletes in chunks', function (): void {
     }
 });
 
-it('asks Elasticsearch to delete the user\'s documents by userId, recorded in the ledger', function (): void {
+it('asks Elasticsearch to delete the user\'s documents by userType and userId, recorded in the ledger', function (): void {
     Destinations::configure(['search' => ['driver' => 'elasticsearch', 'index' => 'tracked-events']]);
     Destinations::events(2, ['user_type' => 'user', 'user_id' => '7']);
     forgetStretch()->respond('deleteByQuery', ['deleted' => 2, 'failures' => []]);
@@ -111,7 +111,10 @@ it('asks Elasticsearch to delete the user\'s documents by userId, recorded in th
     expect($result->destinations)->toBe(['search' => ForgottenUser::FORGOTTEN])
         ->and($calls)->toHaveCount(1)
         ->and($calls[0][0]['index'])->toBe('tracked-events')
-        ->and(json_encode($calls[0][0]['body']['query']))->toContain('"userId":"7"')
+        ->and($calls[0][0]['body']['query'])->toBe(['bool' => ['filter' => [
+            ['bool' => ['should' => [['term' => ['userId' => '7']], ['term' => ['userId.keyword' => '7']]], 'minimum_should_match' => 1]],
+            ['bool' => ['should' => [['term' => ['userType' => 'user']], ['term' => ['userType.keyword' => 'user']]], 'minimum_should_match' => 1]],
+        ]]])
         ->and($ledger)->toHaveCount(1)
         ->and($ledger[0]->transport)->toBe('elasticsearch')
         ->and($ledger[0]->endpoint)->toBe('elasticsearch://default/tracked-events/_delete_by_query')
@@ -172,6 +175,30 @@ it('also names the user by their user_key attribute at Segment', function (): vo
     forgetUser($user->getMorphClass(), (string) $user->getKey());
 
     Http::assertSent(fn (Request $request): bool => $request->data()['subjectIds'] === [$user->email, (string) $user->getKey()]);
+});
+
+it('never autoloads the user type to find a user_key at Segment, and names the stored key', function (): void {
+    Destinations::configure(['segment' => [
+        'driver' => 'segment',
+        'regulations_token' => 'sgp_token',
+        'workspace' => 'acme',
+        'user_key' => 'email',
+    ]]);
+    Http::fake([SegmentTransport::REGULATIONS_ENDPOINT => Http::response(['data' => []])]);
+    $requested = [];
+    $spy = function (string $class) use (&$requested): void {
+        $requested[] = $class;
+    };
+    spl_autoload_register($spy, prepend: true);
+
+    try {
+        forgetUser('Spotlight\Never\Loaded\UserModel', '7');
+    } finally {
+        spl_autoload_unregister($spy);
+    }
+
+    expect($requested)->not->toContain('Spotlight\Never\Loaded\UserModel');
+    Http::assertSent(fn (Request $request): bool => $request->data()['subjectIds'] === ['7']);
 });
 
 it('marks Segment failed on a non-2xx answer and keeps the token out of the ledger', function (): void {
