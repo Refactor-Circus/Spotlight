@@ -11,8 +11,8 @@ use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
 use RefactorCircus\Spotlight\Tests\Fixtures\Shop\Events\ProductViewedEvent;
 
 /*
- * Context (criterion 8, D-014): every stored event carries the surface, the
- * correlation id, the session id while there is a session, the user agent,
+ * Context (criterion 8, D-014, D-029): every stored event carries the surface,
+ * the correlation id, the hashed session id while there is a session, the user agent,
  * the hashed ip only when `context.hash_ip` is on, the package that owns the
  * event class, and the event class. One test per key.
  */
@@ -50,15 +50,39 @@ it('stores the correlation id', function (): void {
         ->and(Str::isUuid($context['correlation_id']))->toBeTrue();
 });
 
-it('stores the session id only when there is a session', function (): void {
+it('stores no session id when there is no session', function (): void {
     expect(capturedContext())->not->toHaveKey('session_id');
+});
 
+it('stores the session id as an HMAC keyed by the app key, never the raw id (D-029)', function (): void {
     $session = app('session')->driver();
     request()->setLaravelSession($session);
 
-    event(new ProductViewedEvent(Capture::user()));
+    $sessionId = capturedContext()['session_id'];
 
-    expect(Capture::rows()[1]->context['session_id'])->toBe($session->getId());
+    expect($sessionId)->toBe(hash_hmac('sha256', $session->getId(), str_repeat('a', 32)))
+        ->and($sessionId)->not->toBe($session->getId())
+        ->and(Capture::raw())->not->toContain($session->getId());
+});
+
+it('stores the same session hash for every event of one session', function (): void {
+    request()->setLaravelSession(app('session')->driver());
+
+    event(new ProductViewedEvent(Capture::user()));
+    Spotlight::track('Report Exported', [], Capture::user());
+
+    [$first, $second] = Capture::rows();
+
+    expect($first->context['session_id'])->toBe($second->context['session_id']);
+});
+
+it('stores no session id without an app key to hash it with', function (): void {
+    $session = app('session')->driver();
+    request()->setLaravelSession($session);
+    config()->set('app.key', '');
+
+    expect(capturedContext())->not->toHaveKey('session_id')
+        ->and(Capture::raw())->not->toContain($session->getId());
 });
 
 it('stores the user agent', function (): void {

@@ -137,6 +137,8 @@ it('documents each topic of criterion 38 in the README', function (array $phrase
         'Redaction is by key only',
         '`spotlight.context.hash_ip`',
         'APP_KEY',
+        'The raw session id is never stored',
+        'Rotating `APP_KEY` changes every later session hash',
         '`spotlight.retention_days`',
         '`spotlight.limits.max_bytes`',
         'Neither `spotlight:forget` nor `spotlight:prune` edits Impex\'s ledger',

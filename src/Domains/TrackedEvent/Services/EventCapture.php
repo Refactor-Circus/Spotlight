@@ -328,8 +328,9 @@ final class EventCapture
     }
 
     /**
-     * Where the event came from. The session id, the hashed ip and the
-     * package are left out when there is none; the raw ip is never kept.
+     * Where the event came from. The session id and the ip are kept only as
+     * HMACs keyed by the app key (D-014, D-029), never raw; they, and the
+     * package, are left out when there is none or no app key to hash with.
      *
      * @param  class-string|null  $source
      * @return array<string, mixed>
@@ -337,22 +338,25 @@ final class EventCapture
     private function context(?string $source): array
     {
         $request = $this->surface->request();
+        $appKey = $this->config->get('app.key');
+        $appKey = is_string($appKey) && $appKey !== '' ? $appKey : null;
 
         $context = [
             'surface' => $this->surface->current(),
             'correlation_id' => $this->correlation->id(),
         ];
 
-        if ($request?->hasSession() === true) {
-            $context['session_id'] = $request->session()->getId();
+        $sessionId = $request?->hasSession() === true ? $request->session()->getId() : null;
+
+        if ($sessionId !== null && $sessionId !== '' && $appKey !== null) {
+            $context['session_id'] = IpHash::make($sessionId, $appKey);
         }
 
         $context['user_agent'] = $request?->userAgent();
 
         $ip = $request?->ip();
-        $appKey = $this->config->get('app.key');
 
-        if (filter_var($this->config->get('spotlight.context.hash_ip', false), FILTER_VALIDATE_BOOLEAN) && is_string($ip) && is_string($appKey) && $appKey !== '') {
+        if (filter_var($this->config->get('spotlight.context.hash_ip', false), FILTER_VALIDATE_BOOLEAN) && is_string($ip) && $appKey !== null) {
             $context['ip'] = IpHash::make($ip, $appKey);
         }
 

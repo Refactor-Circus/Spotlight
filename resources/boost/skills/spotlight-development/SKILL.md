@@ -32,6 +32,7 @@ Use this skill when a Laravel application or package needs product analytics wit
 - An event the app can't change (another package's): map it in `spotlight.events` as `Class::class => 'Name'` or `Class::class => ['as' => 'Name', 'properties' => Resolver::class]` (or `[Resolver::class, 'method']`). Never a closure: it breaks `config:cache`.
 - Something that is not an event: `Spotlight::track('Name', $properties, $user)`. A `BackedEnum` name is stored as its value; it returns `null` when nothing is tracked.
 - Guests are never tracked. Use `spotlight.ignore` to skip a class, and `spotlight.enabled` to turn tracking off.
+- Each event's `context` holds the surface, `correlation_id`, `user_agent`, the owning package and the event class. `context.session_id` (while there is a session) and `context.ip` (only with `spotlight.context.hash_ip`) are HMACs keyed by the app key, never the raw values; rotating `APP_KEY` changes every later hash.
 
 ### 3. Configure destinations
 

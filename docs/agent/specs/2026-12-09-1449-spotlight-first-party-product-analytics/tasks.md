@@ -121,6 +121,6 @@ depends on: 10
 files: src/Domains/TrackedEvent/Services/EventCapture.php, tests/Feature/Capture/ContextTest.php, README.md, resources/boost/skills/spotlight/SKILL.md
 criteria: 8, 38
 
-- [ ] 11.1 Write tests: with a session, `context.session_id` equals `hash_hmac('sha256', <session id>, <app key>)` and never the raw id; the same session gives the same value across events; no session, no key (D-029).
-- [ ] 11.2 Hash the session id in EventCapture with the same keyed HMAC helper as the ip; document it (and the APP_KEY rotation note) in README and the Boost skill.
-- [ ] 11.3 Run vendor/bin/pest; all green.
+- [x] 11.1 Write tests: with a session, `context.session_id` equals `hash_hmac('sha256', <session id>, <app key>)` and never the raw id; the same session gives the same value across events; no session, no key (D-029).
+- [x] 11.2 Hash the session id in EventCapture with the same keyed HMAC helper as the ip; document it (and the APP_KEY rotation note) in README and the Boost skill.
+- [x] 11.3 Run vendor/bin/pest; all green.

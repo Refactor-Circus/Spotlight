@@ -552,3 +552,31 @@ Rework 1: configurable secret keys for custom drivers (D-028).
   - `composer test:unit`: 705 passed (2053 assertions)
   - `composer analyse`: 0 errors
   - `composer lint`: Pint fixed import order only
+
+## Group 11
+
+Rework 2: hash the session id (D-029).
+
+- **EventCapture.** `context.session_id` is now `IpHash::make(<session id>, app.key)`, the same keyed HMAC as the ip (the `base64:` key is decoded first). The raw id is never stored. The app key is read once per context. With no session, or no app key to hash with, the key is left out, so the raw id can't leak through a missing key.
+- **Tests.** `tests/Feature/Capture/ContextTest.php` replaces the raw session id test with:
+  - no session, no `session_id`
+  - with a session, `session_id` is `hash_hmac('sha256', <id>, <decoded app key>)`, differs from the raw id, and the raw id appears nowhere in the stored row
+  - a `Trackable` event and `Spotlight::track()` in one session store the same hash
+  - an empty app key stores no `session_id` and no raw id
+
+  The two new behaviour tests failed before the change.
+- **Docs.** README Privacy gets a "Session ids" bullet: never raw, keyed by the app key, stable per session, and rotating `APP_KEY` changes every later session hash. The Boost skill's step 2 lists the context keys and says `session_id` and `ip` are keyed HMACs, with the rotation note.
+- **Files:**
+  - `src/Domains/TrackedEvent/Services/EventCapture.php`
+  - `tests/Feature/Capture/ContextTest.php`
+  - `README.md`
+  - `resources/boost/skills/spotlight-development/SKILL.md`
+  - `tests/Feature/DocsTest.php`
+- **Deviations from the group's file list:**
+  - The Boost skill lives at `resources/boost/skills/spotlight-development/SKILL.md`; the task named `resources/boost/skills/spotlight/SKILL.md`, which does not exist (as in group 10).
+  - `tests/Feature/DocsTest.php`: the privacy dataset now also asserts the README's session id phrases, so criterion 38's documentation is tested.
+- **Left alone:** `IpHash` keeps its name although it now hashes the session id too; renaming it to a general keyed-hash helper would touch a file outside this group. `TrackedEventResource`'s context description still says only "ip (hashed)".
+- **Ran:**
+  - `composer test:unit`: 708 passed (2060 assertions)
+  - `composer analyse`: 0 errors
+  - `composer lint:check`: passes
