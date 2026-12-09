@@ -140,6 +140,8 @@ it('creates the tables under the names in spotlight.tables', function (): void {
 it('runs on the configured spotlight connection', function (): void {
     expect(spotlightMigration()->getConnection())->toBeNull();
 
+    // A real connection, so the teardown's rollback can run on it.
+    config()->set('database.connections.analytics', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
     config()->set('spotlight.database.connection', 'analytics');
 
     expect(spotlightMigration()->getConnection())->toBe('analytics');

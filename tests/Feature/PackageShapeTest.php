@@ -73,6 +73,8 @@ it('names its tables through Tables, on Keystone\'s Tables', function (): void {
 it('keeps its tables on the configured connection', function (): void {
     expect(Tables::connection())->toBeNull();
 
+    // A real connection, so the teardown's rollback can run on it.
+    config()->set('database.connections.analytics', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
     config()->set('spotlight.database.connection', 'analytics');
 
     expect(Tables::connection())->toBe('analytics')

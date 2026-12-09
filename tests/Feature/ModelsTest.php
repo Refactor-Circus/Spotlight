@@ -14,7 +14,7 @@ use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationCursorCreatin
 use RefactorCircus\Spotlight\Domains\Destination\Models\DestinationCursorModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventCreatingEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
-use Workbench\App\Models\User;
+use Workbench\Database\Factories\UserFactory;
 
 /*
  * The models (the Tables design, criterion 18): tables and connection from
@@ -56,6 +56,8 @@ it('reads each model\'s table from spotlight.tables', function (string $model, s
 it('uses the spotlight connection unless the model is given one', function (string $model): void {
     expect((new $model)->getConnectionName())->toBeNull();
 
+    // A real connection, so the teardown's rollback can run on it.
+    config()->set('database.connections.analytics', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
     config()->set('spotlight.database.connection', 'analytics');
 
     expect((new $model)->getConnectionName())->toBe('analytics')
@@ -63,7 +65,7 @@ it('uses the spotlight connection unless the model is given one', function (stri
 })->with([TrackedEventModel::class, DestinationCursorModel::class]);
 
 it('stores a tracked event for its user, with array properties and context', function (): void {
-    $user = User::factory()->create();
+    $user = UserFactory::new()->create();
     Carbon::setTestNow('2026-12-10 09:30:00');
 
     $event = TrackedEventModel::factory()->forUser($user)->create([
@@ -198,8 +200,8 @@ it('keeps every tracked event when retention_days is null', function (): void {
 
 it('lets only holders of spotlight.events.view read tracked events', function (): void {
     $permissions = FakePermissions::install();
-    $reader = User::factory()->create();
-    $other = User::factory()->create();
+    $reader = UserFactory::new()->create();
+    $other = UserFactory::new()->create();
     $own = TrackedEventModel::factory()->forUser($other)->create();
 
     $permissions->grant($reader, 'spotlight.events.view');
@@ -214,8 +216,8 @@ it('lets only holders of spotlight.events.view read tracked events', function ()
 
 it('lets only holders of spotlight.users.forget forget a user', function (): void {
     $permissions = FakePermissions::install();
-    $admin = User::factory()->create();
-    $reader = User::factory()->create();
+    $admin = UserFactory::new()->create();
+    $reader = UserFactory::new()->create();
 
     $permissions->grant($admin, 'spotlight.users.forget')->grant($reader, 'spotlight.events.view');
 
@@ -225,8 +227,8 @@ it('lets only holders of spotlight.users.forget forget a user', function (): voi
 
 it('lets only holders of spotlight.destinations.view read destinations', function (): void {
     $permissions = FakePermissions::install();
-    $reader = User::factory()->create();
-    $other = User::factory()->create();
+    $reader = UserFactory::new()->create();
+    $other = UserFactory::new()->create();
     $cursor = DestinationCursorModel::factory()->create();
 
     $permissions->grant($reader, 'spotlight.destinations.view')->grant($other, 'spotlight.events.view');

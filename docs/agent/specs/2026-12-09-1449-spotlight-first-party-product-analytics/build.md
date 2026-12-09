@@ -64,4 +64,13 @@ Package shape, config, models and migrations (criteria 2, 18).
 - Files outside the group's list: `composer.json` (and the gitignored `composer.local.json`) gain the `RefactorCircus\Spotlight\Database\Factories\` autoload entry the factories need; `src/Domains/Destination/Events/DestinationCursor*Event.php` (the cursor's lifecycle events, which task 2.4 asks for); the scaffold's `routes/spotlight.php`, `src/Console/Commands/SpotlightCommand.php`, `tests/Feature/ExampleTest.php` and the placeholder migration are removed (the test asserted the placeholder config and command, and the migration created a literal-named table).
 - Config keys beyond criterion 2's list, each required by a standard or the suite pattern: `database.connection` (architecture/configuration), `routes.enabled` and `authorization.enabled` (Keystone's `ConfigShape`, which `ConfigTest` asserts). Values criterion 2 leaves open: `client.max_properties` 50, `client.max_depth` 5, `client.max_bytes` 32768, `client.rate_limit` `{attempts: 60, decay_seconds: 60}`, `queue.connection`/`queue.queue` null, `routes.prefix` `api/spotlight`.
 - The bundled policies are not `final`, as in Keen: the config documents pointing a model at a class of your own, which may extend them.
-- `tests/ArchTest.php` (group 1) does not yet run Keystone's `Arch::modelEventGaps()`, `modelsWithoutPolicies()` or `literalTableNames()`; the models now exist for them to check.
+- `tests/ArchTest.php` (group 1) does not yet run Keystone's `Arch::modelEventGaps()`, `modelsWithoutPolicies()` or `literalTableNames()`; the models now exist for them to check. (Added in the retry below.)
+
+### Retry
+
+The gate failed on eight of the group's tests and on `ArchTest`:
+
+- `ModelsTest` called `User::factory()`, which looks for `Database\Factories\Models\UserFactory`; the workbench user has no `#[UseFactory]`. Users are now made with `Workbench\Database\Factories\UserFactory::new()`, as in Guardian.
+- The three `analytics` connection tests (`PackageShapeTest`, `MigrationsTest`, `ModelsTest`) left `spotlight.database.connection` on a connection that did not exist, so the teardown's migration rollback threw. Each now defines `database.connections.analytics` (in-memory sqlite) first.
+- `tests/ArchTest.php` (outside the group's list): the security preset scans every `RefactorCircus\` namespace and failed on Stretch's `IsCacheable` (sha1 for a cache key). That one class is now ignored, with a comment. The arch-tests rules for this group's models are added too, as in Keen: every model fires every lifecycle event, every model has a policy in `spotlight.policies`, and no table name is a literal in `src` or the migrations.
+- Run: the four group test files (95 passing) and `tests/ArchTest.php` (10 passing); `pint --test` clean on the changed files. The full suite is left to the gate.
