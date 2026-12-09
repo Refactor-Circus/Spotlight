@@ -46,10 +46,10 @@ depends on: 2
 files: src/Domains/Destination/Contracts/Destination.php, src/Domains/Destination/Contracts/ForgetsUsers.php, src/Domains/Destination/Services/DestinationRegistry.php, src/Domains/Destination/Formatters/**, src/Domains/Destination/Transports/**, src/Domains/Destination/Support/EventFilter.php, src/Domains/Destination/DestinationServiceProvider.php, tests/Unit/EventFilterTest.php, tests/Feature/Destinations/**
 criteria: 19, 21, 22, 23, 24, 25, 26
 
-- [ ] 4.1 Write tests: each configured destination resolves as Impex channel spotlight.{name} with the right transport, secret keys only in credentials (absent from Impex describe()/options), a stored Impex channel overrides, a host impex.channels entry is left alone; EventFilter table (*, exact, Prefix*, non-match); Segment /v1/batch payload, basic auth, 500 KB split, 32 KB skip-and-report, 429/5xx failed receipt; Stretch bulk body with _id = uuid; log transport; each transport records its own ledger message and no secret appears in ledger rows or reported exceptions; extend() with a custom formatter; unknown driver throws only on resolve, never at boot.
-- [ ] 4.2 Implement the Destination and ForgetsUsers contracts, EventFilter, and DestinationRegistry (singleton; config → Impex channels merged at boot; extend(); resolve() throwing UnknownDestinationException).
-- [ ] 4.3 Implement SegmentFormatter/SegmentTransport, ElasticsearchFormatter/ElasticsearchTransport (Stretch ClientContract bulk, ledger via MessageRecorder) and LogFormatter/LogTransport, registered with Impex::transports()->extend().
-- [ ] 4.4 Run vendor/bin/pest; all green.
+- [x] 4.1 Write tests: each configured destination resolves as Impex channel spotlight.{name} with the right transport, secret keys only in credentials (absent from Impex describe()/options), a stored Impex channel overrides, a host impex.channels entry is left alone; EventFilter table (*, exact, Prefix*, non-match); Segment /v1/batch payload, basic auth, 500 KB split, 32 KB skip-and-report, 429/5xx failed receipt; Stretch bulk body with _id = uuid; log transport; each transport records its own ledger message and no secret appears in ledger rows or reported exceptions; extend() with a custom formatter; unknown driver throws only on resolve, never at boot.
+- [x] 4.2 Implement the Destination and ForgetsUsers contracts, EventFilter, and DestinationRegistry (singleton; config → Impex channels merged at boot; extend(); resolve() throwing UnknownDestinationException).
+- [x] 4.3 Implement SegmentFormatter/SegmentTransport, ElasticsearchFormatter/ElasticsearchTransport (Stretch ClientContract bulk, ledger via MessageRecorder) and LogFormatter/LogTransport, registered with Impex::transports()->extend().
+- [x] 4.4 Run vendor/bin/pest; all green.
 
 ## Group 5: Delivery flow and schedule
 package: Spotlight

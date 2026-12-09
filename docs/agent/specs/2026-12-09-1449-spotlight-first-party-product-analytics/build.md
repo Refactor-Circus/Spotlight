@@ -112,3 +112,56 @@ Capture and recording (criteria 3-16, and the record half of 17).
 - `Spotlight::track()` has no event class, so its context has no `package` or `source_event`.
 - The job's `tries` (3) and `backoff` ([10, 60]) are class properties, not config. Criterion 14 asks only that they exist and be read from the job.
 - The write is deferred through the transactions manager rather than relying only on the job's `afterCommit`. Laravel's `QueueFake` ignores `afterCommit`, and the deferral also keeps an inline (`queue.sync`) write out of a transaction that rolls back.
+
+
+## Group 4
+
+Destinations, formatters and transports (criteria 19, 21, 22, 23, 24, 25, 26).
+
+### Files
+
+- `src/Domains/Destination/Support/EventFilter.php`: framework-free. Patterns `*`, exact names (case-sensitive) and `Prefix*`. It exposes `everything`, `names` and `prefixes` as `public private(set)` for group 5's query, plus `matches()` and `matchesNothing()`. `from()` reads a list, one string, or null (no `events` key), which matches every event. An empty list matches none.
+- `src/Domains/Destination/Contracts/Destination.php`: the formatter. `format(Collection $events): OutboundMessage` and `limits(): array{event_bytes: int|null, request_bytes: int|null}`. The registry makes a formatter through the container and passes `destination` (the name) and `options` (the non-secret settings) to a constructor that takes them. Secrets are never passed to a formatter.
+- `src/Domains/Destination/Contracts/ForgetsUsers.php`: `canForget(ChannelConfig)` and `forget(ChannelConfig, string $userType, string $userKey, array $links = []): Receipt`, recorded in the ledger. Group 6 implements it on the Segment and Elasticsearch transports.
+- `src/Domains/Destination/Services/DestinationRegistry.php`: a singleton (`singletonIf`, so `extend()` registrations survive a re-boot). It provides:
+  - `names()`, `has()`, `channel()` (`spotlight.{name}`), `driver()`, `filter()`, `schedule()` (default `* * * * *`) and `batchSize()` (default 100), for group 5
+  - `extend($driver, $formatterClass)`, `hasDriver()`
+  - `resolve($name): Destination`, which throws `UnknownDestinationException` naming the destination for a missing destination, a missing or unknown driver, or a registered class that is not a `Destination`
+  - `channels()` (the Impex channel definitions)
+  - `registerChannels()`, which merges them into `impex.channels` and leaves any entry of the same name alone
+
+  Each channel is `direction: outbound`, with `transport` = the driver, `body_policy` from `delivery.body_policy`, `credentials` = `write_key`/`regulations_token` (when set) and `options` = every other key except `driver`/`events`/`schedule`/`batch_size`. Only config is read, so a bad driver never throws at boot.
+- `src/Domains/Destination/DestinationServiceProvider.php`: binds the registry. At boot it registers the `segment`, `elasticsearch` and `log` transports with Impex's `TransportManager` (`callAfterResolving`, so Impex is not resolved early) and merges the channels.
+- `src/Domains/Destination/Formatters/`:
+  - `SegmentFormatter`: `{"batch": [...]}` of `track` calls with `messageId` = uuid, `userId` (the user's `user_key` attribute, loaded once per page, else the stored key), `event`, `properties`, `context` and an ISO-8601 UTC `timestamp`. An event over `EVENT_BYTES` (32 000) is skipped and `report()`ed as `EventTooLargeException`. `REQUEST_BYTES` is 500 000.
+  - `ElasticsearchFormatter`: `{"operations": [{"index": {"_id": uuid}}, document, ...]}`.
+  - `LogFormatter`: `{"events": [...]}`.
+  - `EventDocument`: the shared document (`id` = uuid, never the bigint; `userType`, `userId`, empty properties/context as `{}`).
+- `src/Domains/Destination/Transports/`. Each transport records its own ledger message through `MessageRecorder`, with the message's `run_id`/`step_id`/`delivery_id` links.
+  - `SegmentTransport`: POSTs to `https://api.segment.io/v1/batch` (the message's endpoint wins) with basic auth from the `write_key` credential. It splits the page into requests under 500 KB, sent in order and stopping at the first failure. Any non-2xx is a failed receipt with the status code. A missing write key is a failed receipt. An empty batch sends nothing. One ledger row per page; the key, its basic-auth base64 forms and URL userinfo are scrubbed from the recorded error and response.
+  - `ElasticsearchTransport`: one Stretch `ClientContract::bulk(['index' => option index, 'body' => operations])`, on the default bound client or a named Stretch `connection`. `errors: true` or a thrown exception gives a failed receipt quoting up to 5 refused items. URL userinfo is masked. A missing `index` throws Impex's `ChannelUnavailableException::missingOption` before sending, as `FileTransport` does. An empty page makes no call.
+  - `LogTransport`: one info entry on the `channel` option's log channel, with the page as `payload`.
+- Tests:
+  - `tests/Unit/EventFilterTest.php`
+  - `tests/Feature/Destinations/ChannelsTest.php`: the channels, transports, credentials vs options, `describe()`, the `impex.channels` merge, the host entry left alone, a stored channel overriding, registry accessors and singleton
+  - `CustomDestinationTest.php`: the bundled drivers, `extend()` with a custom formatter and an Impex transport of the same name, an unknown driver booting quietly and throwing only on `resolve()`, a missing destination or driver, a non-`Destination` class, recording with a bad destination
+  - `SegmentTest.php`, `ElasticsearchTest.php`, `LogTest.php`
+- Fixtures:
+  - `tests/Fixtures/Destinations.php`: `configure()` re-boots the domain and first drops the channels it merged for the previous config; `events()`, `send()` (format and `Impex::send`, as a delivery does), `run()`, `ledger()`, `rawLedger()`
+  - `tests/Fixtures/Destinations/WebhookFormatter.php`
+
+### Tests
+
+- `composer test` in the worktree: PHPStan 0 errors, Pint clean, type coverage 100%, and Pest 310 passed (773 assertions), the group's 61 among them.
+
+### Deviations
+
+- Files outside the group's list:
+  - `src/Domains/Destination/Exceptions/EventTooLargeException.php`: the 32 KB skip must report a package exception (errors/exceptions).
+  - `src/Domains/Destination/Support/SecretScrubber.php`: the masking the Segment and Elasticsearch transports share, for criterion 22.
+  - `tests/Fixtures/Destinations.php` and `tests/Fixtures/Destinations/WebhookFormatter.php`: testing/test-layers puts shared fixtures in `tests/Fixtures/`.
+- Segment's 500 KB split happens in `SegmentTransport`, inside one `Impex::send()`. This keeps one ledger message per page (criterion 22) while every request stays under 500 KB (criterion 23). A retried page resends every request, which is safe because Segment dedupes on `messageId`.
+- `limits()` returns `array{event_bytes: int|null, request_bytes: int|null}`. The spec names the method but not its shape. The bundled formatter and transport apply Segment's limits themselves, so delivery (group 5) need not.
+- A destination with no `events` key receives every event (`*`); `events: []` receives none. The config banner (group 2's file) does not state this default yet; group 9's README should.
+- With `user_key` set, a user who no longer exists (or whose attribute is empty) is sent with the stored key as `userId`.
+- Impex's factories are `autoload-dev` in Impex, so they are not loadable here. Tests make stored channels and runs with the models directly.
