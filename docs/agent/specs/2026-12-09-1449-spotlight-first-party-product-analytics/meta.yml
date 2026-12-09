@@ -1,0 +1,17 @@
+id: 2026-12-09-1449-spotlight-first-party-product-analytics
+title: 'Spotlight: first-party product analytics package'
+status: approved
+created: '2026-12-09 14:49'
+ticket: { provider: github, key: "#1", url: https://github.com/Refactor-Circus/Spotlight/issues/1 }
+former_ticket: { provider: file, key: T-001, url: ../docs/agent/tickets/T-001.md }   # workspace file ticket before the repo existed
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: 007f691b7732
+new_packages:
+  - name: Spotlight
+    type: laravel
+    description: First-party product analytics for the Refactor Circus suite; records what signed-in users do and fans events out to destinations like Segment and Elasticsearch
+    features: [config, migrations, routes, commands, facade]
+    depends_on: [Keystone, Impex, Stretch]   # needs Keystone's trackable-events spec merged first (D-015, D-012)
+review_passes: 2

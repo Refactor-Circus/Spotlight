@@ -1,0 +1,75 @@
+# Decisions
+
+(D-001 to D-010 are in shape.md.)
+
+## D-011: Which read and write surfaces ship in v1 besides POST /track?
+- Choice: Everything, including the `track-spotlight-event-tool` MCP tool (same allowlist as HTTP).
+- Rationale: user chose full surface parity.
+- Date: 2026-12-09
+- Raised by: spec review (scope)
+
+## D-012: How does the Elasticsearch destination talk to Elasticsearch?
+- Choice: Spotlight **requires** `refactor-circus/stretch` and the Elasticsearch transport uses Stretch's `ClientContract` (`bulk()`, `deleteByQuery()`) only. No raw-HTTP fallback.
+- Rationale: user first chose "Stretch, else HTTP", then allowed Spotlight to require sibling packages ("feel free to require any of the other packages you find useful"), and confirmed one Stretch-only path.
+- Date: 2026-12-09
+- Raised by: spec review (scope, testability)
+
+## D-013: Where does the per-request correlation id middleware live?
+- Choice: In Spotlight for now.
+- Rationale: accepted recommendation; revisit if Keen or Guardian need it.
+- Date: 2026-12-09
+- Raised by: spec review (scope)
+
+## D-014: Keep the opt-in hashed ip (context.hash_ip, off by default)?
+- Choice: Keep it (HMAC keyed by the app key).
+- Rationale: accepted recommendation.
+- Date: 2026-12-09
+- Raised by: spec review (scope)
+
+## D-015: How are deliveries fanned out?
+- Choice: Through **Impex**. Each destination is an Impex outbound channel (`spotlight.{name}`) with a Spotlight-registered transport (`segment`, `elasticsearch`, `log`). One scheduled Impex flow run per destination drains undelivered events with Impex `batch()` (each batch item is a page of events, one channel send per page). A per-destination cursor replaces per-event delivery rows. Impex runs and its ledger are the delivery state. Replay is the same flow over an explicit window.
+- Rationale: user: "use impex, actually feel free to require any of the other packages you find useful to what you're building"; then chose the scheduled batch flow shape (scales to high volume, ~1 minute latency).
+- Date: 2026-12-09
+- Raised by: spec review (risk)
+
+## D-016: How are duplicate client /track calls handled?
+- Choice: The client may send a `message_id` uuid. The server uses it as the event's uuid and dedupes per user.
+- Rationale: accepted recommendation; matches Segment messageId.
+- Date: 2026-12-09
+- Raised by: spec review (risk)
+
+## D-017: What happens to a user's tracked data on deletion or erasure?
+- Choice: Ship `spotlight:forget` now. It deletes the user's rows and asks each destination whose transport supports it to forget the user.
+- Rationale: user chose it over documenting only.
+- Date: 2026-12-09
+- Raised by: spec review (risk)
+
+## D-018: Cap the size of properties from server-side events too?
+- Choice: A global `limits.max_bytes` (default 64 KB) on every path; an event over it is dropped and reported.
+- Rationale: accepted recommendation.
+- Date: 2026-12-09
+- Raised by: spec review (risk)
+
+## D-019: Should Spotlight's own action events be audited by Keen?
+- Choice: Audit only administrative actions (forget, replay, prune). High-volume actions (record, track, deliver) implement Keystone's `UnauditedActionEvent`.
+- Rationale: user: "audit just administrative actions (like forget)".
+- Date: 2026-12-09
+- Raised by: spec review (risk)
+
+## D-020: Which event classes may the spotlight.events config map name?
+- Choice: Any event class.
+- Rationale: accepted recommendation (resolves shape D-009).
+- Date: 2026-12-09
+- Raised by: spec review (scope)
+
+## D-021: Which auth guards can call POST /track?
+- Choice: A configurable guard list (`client.guards`), default `['api']` (Passport).
+- Rationale: accepted recommendation (resolves shape D-010).
+- Date: 2026-12-09
+- Raised by: spec review (risk)
+
+## D-022: How is the TS client's track()/useTracking() behaviour tested?
+- Choice: Vitest in the client package against a mocked fetch, run as a separate CI step from Pest.
+- Rationale: accepted recommendation.
+- Date: 2026-12-09
+- Raised by: spec review (testability)
