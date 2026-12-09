@@ -23,7 +23,7 @@
         "laravel/framework": "^13.35",
         "laravel/passport": "^13.12",
         "refactor-circus/impex": "^2.1",
-        "refactor-circus/keystone": "^2.2",
+        "refactor-circus/keystone": "^2.1",
         "refactor-circus/stretch": "^1.0"
     },
     "require-dev": {

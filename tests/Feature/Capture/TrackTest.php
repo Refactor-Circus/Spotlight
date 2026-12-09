@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use RefactorCircus\Keystone\Enums\TrackedEventName;
+use RefactorCircus\Spotlight\Enums\TrackedEventName;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Jobs\RecordTrackedEventJob;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Facades\Spotlight;

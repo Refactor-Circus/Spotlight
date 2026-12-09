@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use RefactorCircus\Keystone\Enums\TrackedEventName;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Redactor;
+use RefactorCircus\Spotlight\Enums\TrackedEventName;
 
 /*
  * Redaction (criterion 10): keys naming a secret are dropped at any depth,

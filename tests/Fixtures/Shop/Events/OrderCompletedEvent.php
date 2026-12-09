@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace RefactorCircus\Spotlight\Tests\Fixtures\Shop\Events;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use RefactorCircus\Keystone\Concerns\TracksEvent;
-use RefactorCircus\Keystone\Contracts\Trackable;
-use RefactorCircus\Keystone\Enums\TrackedEventName;
+use RefactorCircus\Spotlight\Concerns\TracksEvent;
+use RefactorCircus\Spotlight\Contracts\Trackable;
+use RefactorCircus\Spotlight\Enums\TrackedEventName;
 
 /**
  * A checkout's order event, named with Keystone's `TrackedEventName` and

@@ -39,15 +39,15 @@ it('requires php, laravel and passport at keen\'s constraints, and keystone, imp
         'laravel/framework' => '^13.35',
         'laravel/passport' => '^13.12',
         'refactor-circus/impex' => '^2.1',
-        'refactor-circus/keystone' => '^2.2',
+        'refactor-circus/keystone' => '^2.1',
         'refactor-circus/stretch' => '^1.0',
     ]);
 });
 
-it('pins keystone to the release that ships trackable, never a dev branch', function (): void {
+it('pins keystone to a tagged release, never a dev branch', function (): void {
     $keystone = (string) ((array) composerManifest()['require'])['refactor-circus/keystone'];
 
-    expect($keystone)->toBe('^2.2')
+    expect($keystone)->toBe('^2.1')
         ->not->toContain('dev-');
 });
 

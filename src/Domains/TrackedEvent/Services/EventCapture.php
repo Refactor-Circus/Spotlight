@@ -13,7 +13,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use RefactorCircus\Keystone\Contracts\Trackable;
+use RefactorCircus\Spotlight\Contracts\Trackable;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Keystone\Support\Surface;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Actions\RecordTrackedEventAction;

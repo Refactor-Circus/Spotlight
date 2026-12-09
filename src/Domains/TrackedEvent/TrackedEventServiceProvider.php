@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace RefactorCircus\Spotlight\Domains\TrackedEvent;
 
 use Illuminate\Contracts\Events\Dispatcher;
-use RefactorCircus\Keystone\Contracts\Trackable;
+use RefactorCircus\Spotlight\Contracts\Trackable;
 use RefactorCircus\Keystone\Support\ServiceProvider;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Services\EventCapture;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Reentrancy;

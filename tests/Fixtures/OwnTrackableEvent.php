@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace RefactorCircus\Spotlight\Tests\Fixtures;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use RefactorCircus\Keystone\Concerns\TracksEvent;
-use RefactorCircus\Keystone\Contracts\Trackable;
+use RefactorCircus\Spotlight\Concerns\TracksEvent;
+use RefactorCircus\Spotlight\Contracts\Trackable;
 
 /**
  * A `Trackable` event under Spotlight's own namespace, owned by no host

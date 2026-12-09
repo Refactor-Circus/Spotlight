@@ -79,3 +79,9 @@
 - Rationale: user chose the recommended option and asked for the Stretch release to be made.
 - Date: 2026-12-09
 - Raised by: build (group 1 implementer)
+
+## D-024: Where do Trackable, TracksEvent and TrackedEventName live?
+- Choice: In Spotlight (`RefactorCircus\Spotlight\Contracts\Trackable`, `Concerns\TracksEvent`, `Enums\TrackedEventName`). Keystone PR #19 is closed unmerged; Spotlight requires Keystone `^2.1`. Supersedes D-002's "no package knows another" premise.
+- Rationale: user's new suite direction: "packages can just require whatever packages they need from other packages and just disable the parts they don't want to use ... keystone should just be a helper package for reusable code that isn't package specific." Keystone's `UnauditedActionEvent` is moving to Keen in a later Keystone major; Spotlight adapts then.
+- Date: 2026-12-09
+- Raised by: user (suite direction change)

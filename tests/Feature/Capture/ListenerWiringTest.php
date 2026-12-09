@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
-use RefactorCircus\Keystone\Contracts\Trackable;
+use RefactorCircus\Spotlight\Contracts\Trackable;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Services\EventCapture;
 use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
 use RefactorCircus\Spotlight\Tests\Fixtures\EventCaptureSpy;

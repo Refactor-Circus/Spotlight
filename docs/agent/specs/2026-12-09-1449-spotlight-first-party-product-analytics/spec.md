@@ -4,7 +4,7 @@ Ticket: [#1](https://github.com/Refactor-Circus/Spotlight/issues/1)
 
 ## Goal
 
-Give suite apps Segment-style product analytics they own. Spotlight records what signed-in users do, in the app's own database. It delivers those events through Impex to any destination: Segment, Elasticsearch (through Stretch) or a custom one. Any package, including a checkout package that doesn't exist yet, is tracked just by its events implementing Keystone's `Trackable`.
+Give suite apps Segment-style product analytics they own. Spotlight records what signed-in users do, in the app's own database. It delivers those events through Impex to any destination: Segment, Elasticsearch (through Stretch) or a custom one. Any package, including a checkout package that doesn't exist yet, is tracked just by its events implementing Spotlight's `Trackable` (D-024).
 
 ## Acceptance criteria
 
@@ -15,7 +15,7 @@ Each criterion names how it is proved (see "Testing" under Design). "Test" means
 1. `refactor-circus/spotlight` exists at `Spotlight/` (`RefactorCircus\Spotlight`) and is registered with Keystone as package `spotlight`. It requires:
    - PHP `^8.5`
    - `laravel/framework` and `laravel/passport` at the same constraints as Keen (`^13.35`, `^13.12`)
-   - `refactor-circus/keystone`, constrained to the release that ships `Trackable` and never `dev-main`
+   - `refactor-circus/keystone` `^2.1`, a tagged release and never `dev-main` (D-024)
    - `refactor-circus/impex` `^2.1` (D-015)
    - `refactor-circus/stretch` `^1.0` (D-012, D-023)
 
@@ -50,7 +50,7 @@ Each criterion names how it is proved (see "Testing" under Design). "Test" means
 
 **Capture**
 
-3. Dispatching any event that implements `RefactorCircus\Keystone\Contracts\Trackable`, while `trackUser()` resolves a user, stores exactly one `TrackedEventModel`. It has:
+3. Dispatching any event that implements `RefactorCircus\Spotlight\Contracts\Trackable`, while `trackUser()` resolves a user, stores exactly one `TrackedEventModel`. It has:
    - `event` = `trackAs()`
    - `properties` = the redacted `trackProperties()`
    - the user's morph type and key
@@ -259,7 +259,7 @@ Each criterion names how it is proved (see "Testing" under Design). "Test" means
 
 ## Design
 
-**Dependency.** Keystone spec `trackable-events` merges first. It adds:
+**Tracking contract** (D-024: in Spotlight, moved from the closed Keystone spec `trackable-events`). Spotlight ships:
 - `Contracts\Trackable`: `trackAs(): string`, `trackProperties(): array`, `trackUser(): ?Authenticatable`.
 - `Concerns\TracksEvent`:
   - the name comes from the class basename without `ActionEvent`/`Event`, as a headline
@@ -267,7 +267,7 @@ Each criterion names how it is proved (see "Testing" under Design). "Test" means
   - the user comes from an `actor` or `user` property, otherwise `auth()->user()`
 - The `TrackedEventName` string enum of Segment e-commerce v2 names.
 
-Spotlight builds only against Keystone `main`. It requires Impex (delivery, D-015) and Stretch (Elasticsearch, D-012). It doesn't require Guardian or Keen: the redaction and ip-hash helpers are small enough to own, and Spotlight must not pull SSO in.
+Spotlight builds against tagged Keystone `^2.1`. Packages that tag their events require Spotlight. It requires Impex (delivery, D-015) and Stretch (Elasticsearch, D-012). It doesn't require Guardian or Keen: the redaction and ip-hash helpers are small enough to own, and Spotlight must not pull SSO in.
 
 **Domains.**
 - **`Domains/TrackedEvent`:**
@@ -346,7 +346,7 @@ Spotlight builds only against Keystone `main`. It requires Impex (delivery, D-01
 - Consent or opt-out management.
 - Client-side batching or offline queues.
 - Real-time (sub-minute) delivery.
-- The Keystone `trackable-events` work itself: `Trackable`, `TracksEvent` and `TrackedEventName` belong to that spec.
+- Tagging other packages' events with `Trackable` (each package's own spec, requiring Spotlight).
 - Changes to Polycart (including making its events `Trackable`), Keen, Impex, Stretch or Headless.
 
 ## Risks and open questions
@@ -359,3 +359,7 @@ Spotlight builds only against Keystone `main`. It requires Impex (delivery, D-01
 - **PII.** Properties are free-form. Redaction is key-based only, so values such as emails in free text aren't caught. The README must say so. Impex ledger bodies follow `delivery.body_policy`, default `failures`, so successful payloads aren't kept a second time.
 - **Copies in Impex.** Batch items hold id bounds only, so they carry no event data. The ledger keeps failed bodies under the default `failures` policy, and those bodies may hold PII. Neither `spotlight:forget` nor `spotlight:prune` edits the ledger. The README says so and points at Impex's own ledger retention.
 - **Forget at destinations.** Segment deletion needs a Public API token and workspace, separate from the write key. Without them, forget is local plus Elasticsearch only, and says so.
+
+## Addendum 2026-12-09 (D-024)
+
+`Contracts\Trackable`, `Concerns\TracksEvent` and `Enums\TrackedEventName` live in Spotlight (`RefactorCircus\Spotlight\...`), with their unit and feature tests from the closed Keystone spec `trackable-events`. Spotlight requires Keystone `^2.1`. A package that tags its events requires Spotlight and turns capture off with `spotlight.enabled` when it doesn't want it.
