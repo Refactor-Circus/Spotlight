@@ -92,9 +92,9 @@ depends on: 7
 files: openapi.json, client/**, tests/Feature/OpenApiTest.php, tests/Feature/ClientTest.php, composer.json
 criteria: 34, 35
 
-- [ ] 8.1 Write OpenApiTest (in-memory regeneration equals the committed file; every route of criteria 31 and 32 present) and ClientTest (generated files match a fresh generation; entry exports track and useTracking), and client Vitest tests (track() body, useTracking() reuses one message_id across a retry, errors don't throw into the caller).
-- [ ] 8.2 Generate openapi.json and @refactor-circus/spotlight-client (Keen's generator setup and composer client script), and write track() and useTracking() in the client entry.
-- [ ] 8.3 Run `npm ci && npm test && npm run typecheck && npm run build` in client/ and vendor/bin/pest; all green.
+- [x] 8.1 Write OpenApiTest (in-memory regeneration equals the committed file; every route of criteria 31 and 32 present) and ClientTest (generated files match a fresh generation; entry exports track and useTracking), and client Vitest tests (track() body, useTracking() reuses one message_id across a retry, errors don't throw into the caller).
+- [x] 8.2 Generate openapi.json and @refactor-circus/spotlight-client (Keen's generator setup and composer client script), and write track() and useTracking() in the client entry.
+- [x] 8.3 Run `npm ci && npm test && npm run typecheck && npm run build` in client/ and vendor/bin/pest; all green.
 
 ## Group 9: Fake, README and Boost skill
 package: Spotlight

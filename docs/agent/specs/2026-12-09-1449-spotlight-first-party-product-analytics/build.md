@@ -339,3 +339,83 @@ The build agent stopped without returning a result. There was no index lock and 
 
 - The out-of-group files listed under "What I found".
 - `ForgottenUserResource` is at `src/Domains/TrackedEvent/Http/Resources/`, inside the group's `Http/**` path, not beside `TrackedEventResource` in `Resources/`.
+
+## Group 8
+
+OpenAPI and TypeScript client (criteria 34, 35). Tasks 8.1, 8.2 and 8.3 are done.
+
+### Files
+
+- `openapi.json`: Spotlight's JSON API as OpenAPI 3.1, version 1.0.0, exported by Scramble. It has one server ending in `/api/spotlight` and five operations: `POST /track`, `GET /events`, `GET /events/{event}`, `GET /destinations` and `POST /users/forget`.
+- `composer.json`: a `client:generate` script, as in Keen. It runs `testbench scramble:export --path=openapi.json`, then `npm --prefix client ci` and `npm --prefix client run generate`.
+- `client/` (`@refactor-circus/spotlight-client` 1.0.0, ESM, built into `dist/`):
+  - `package.json`: depends on `openapi-fetch` only. `openapi-typescript` 7.13.0, `typescript` 5.9.3 and `vitest` 4.1.12 are pinned exactly. Its scripts:
+    - `generate`: `openapi-typescript` into `src/schema.d.ts` (`--empty-objects-unknown`), then `build`, then the stamp.
+    - `build`: `tsc`.
+    - `test`: `vitest run`.
+    - `typecheck`: `tsc -p tsconfig.test.json`, over `src` and `tests`.
+  - `src/schema.d.ts` (generated) and `src/index.ts`, which exports:
+    - `createSpotlightClient()`, the `SpotlightClient` type and the resource and body type aliases
+    - `track(event, properties?, messageId?)`
+    - `useTracking(options?)`
+    - `configureTracking(options)`
+    - the `TrackingOptions` and `TrackResult` types
+  - `dist/index.js`, `dist/index.d.ts`: the build, committed as in Keen.
+  - `scripts/stamp.mjs`: writes `generated.sha256` in the `sha256sum` format. It holds the SHA-256 of `openapi.json` and of every file under `src/` and `dist/`, with line endings normalized to LF.
+  - `tests/index.test.ts`: the Vitest tests, against a mocked global `fetch`.
+  - `tsconfig.json`, `tsconfig.test.json` and `package-lock.json`.
+- `tests/Feature/OpenApiTest.php` asserts that:
+  - a fresh in-memory export equals the committed file, and two exports are byte-identical
+  - the info (title, version 1.0.0, 3.1) and the server prefix are right
+  - the operations are exactly those of criteria 31 and 32, and every route registered under `spotlight.routes.prefix` has one
+  - each operation answers with its resource (`/track` on 202)
+  - 401 and 403 are documented on the reads and on forget
+  - `TrackedEventResource` shows `id` as a string, and `DestinationResource` has exactly its six keys
+  - the `/events` filters, the cursor meta and the `per_page` cap of 100 are there
+  - the `/track` body is `{event, properties, message_id}`, with `event` required and no enum, and forget takes `user_type`/`user_id`
+  - Scramble is dev-only, and the `client:generate` script is as above
+  - the document holds no machine-specific value
+- `tests/Feature/ClientTest.php` asserts that:
+  - the stamp holds the committed `openapi.json`'s hash and covers exactly `openapi.json` plus every file under `client/src` and `client/dist`
+  - every stamped file still has its stamped hash, so a client generated from an older `openapi.json`, or a generated or built file edited by hand, fails
+  - the committed files and the manifest are right: name, version, ESM exports, `openapi-fetch` as the only dependency, pinned tools and the four scripts
+  - free-form objects are typed `Record<string, unknown>`
+  - `src/index.ts` and `dist/index.d.ts` export `track`, `useTracking`, `createSpotlightClient` and the types
+  - `track()` takes `(event, properties?, messageId?)` and posts to `/track`
+  - `/client/node_modules` is ignored
+- `workbench/app/Providers/WorkbenchServiceProvider.php` (outside the group's list): the Scramble configuration that both `client:generate` and `OpenApiTest` read, on Keen's shape. It sets a fixed `app.url`, `api_path` from `spotlight.routes.prefix`, no cache, title, version and description. It replaces the three resource components with each resource's own `schema()`, as Keen does. It also replaces the `/track` body (component `StoreTrackedEventRequest`) with `TrackSpotlightEventTool::schema()`, keeping the request's docblock. Scramble infers that body from config-dependent rules: the empty allowlist came out as `enum: [""]`, and `properties` as a list of strings.
+
+### The client's behaviour
+
+- `track()` sends one `POST {baseUrl}/track` with `{event, properties}` (`properties` defaults to `{}`), plus `message_id` when one is given. It sends `Accept: application/json`, the configured headers and the credentials mode.
+- `track()` never throws. It answers with one of two shapes:
+  - `{ ok: true, event }`, with the stored `TrackedEventResource`
+  - `{ ok: false, status, retryable, error, retryAfter? }`: `status` is `null` when no response came back. `retryable` is true for network errors, 408, 429 and 5xx.
+- Every failure is passed to `onError`, and anything `onError` throws is swallowed. So is a throwing `headers` callback, a non-JSON body, or a missing `fetch`.
+- `useTracking(options?)` returns `{ track(event, properties?) }`. Each call makes one uuid `message_id`, using `crypto.randomUUID()` or a `getRandomValues` fallback for insecure contexts, and sends it on every attempt.
+  - It retries retryable failures up to `attempts` times (default 3).
+  - It waits `Retry-After` when the server sent one, otherwise `retryDelay` (default 500 ms) doubled after each attempt.
+  - It does not retry 4xx answers such as 401, 413 and 422.
+- `configureTracking(options)` sets what `track()` uses and what `useTracking()` starts from. The options are:
+  - `baseUrl`: default `/api/spotlight` on the page's origin
+  - `headers`: an object, or a function called for each request
+  - `credentials`: default `same-origin`, so Passport's `laravel_token` cookie works with no headers
+  - `attempts`, `retryDelay` and `onError`
+  - An option set to `undefined` keeps the earlier value.
+- `useTracking()` is a plain function, usable as a Nuxt composable (auto-imported or imported). The package has no Nuxt dependency.
+
+### Tests
+
+- Pest: `OpenApiTest` and `ClientTest` failed before `openapi.json`, `client/` and the composer script existed (missing files, missing `client:generate` key). `composer test` passes: PHPStan 0 errors, Pint passes, type coverage 100%, and `test:unit` gives 552 passed (1581 assertions).
+- Client: `npm ci && npm test && npm run typecheck && npm run build` in `client/` all pass, with Vitest at 16 passed. They cover:
+  - `track()`'s body, URL, method and headers, its configured headers and credentials, and a 422 with no retry
+  - `useTracking()` reusing one `message_id` across a 503 retry, and across a network error and a 429
+  - a new id per event, no retry on 422, giving up after `attempts`, and options overriding the configured ones
+  - no throw from `track()` or `useTracking()`, `onError` called per failure with its own throw swallowed, and a throwing headers callback, a non-JSON body and a missing `fetch` all swallowed
+- `composer client:generate` run twice gives a byte-identical `generated.sha256`. The export, the generator and `tsc` are deterministic.
+
+### Deviations
+
+- Files outside the group's list: `workbench/app/Providers/WorkbenchServiceProvider.php`, as above. The task names "Keen's generator setup", and in Keen this provider holds the Scramble configuration.
+- The stamp replaces Keen's `bin/client-stamp.php` and `client/openapi.sha256`. It is a Node script inside `client/` (`scripts/stamp.mjs`), so it stays within the group's files. It hashes the generated and built files as well as `openapi.json`, so the Pest test checks the files against a fresh generation (criterion 35), not just the input it was made from.
+- The client's surface beyond what criterion 35 names is the build's choice, made from the closest existing surface (the `/track` route and its MCP tool), as D-027 does for the facade. That covers `configureTracking()`, `TrackingOptions`, `TrackResult` and `createSpotlightClient()`. `track(event, properties?, messageId?)` takes no client or URL, so it needs module-level options. "Errors don't throw into the caller" needs a result value instead of an exception. Listed here for the PR. Group 9's README documents them.
