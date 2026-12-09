@@ -4,5 +4,13 @@ parameters:
         - src
         - config
         - database
-        - routes
+        - tests/Fixtures
     tmpDir: build/phpstan
+    configDirectories:
+        - config
+    ignoreErrors:
+        # Stretch's ClientContract declares every parameter and return as a
+        # bare `array`; its recording fake implements the contract as written.
+        -
+            identifier: missingType.iterableValue
+            path: tests/Fixtures/RecordingStretchClient.php

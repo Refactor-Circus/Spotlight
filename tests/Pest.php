@@ -5,6 +5,7 @@ declare(strict_types=1);
 use RefactorCircus\Spotlight\Tests\TestCase;
 use RefactorCircus\Standards\Pest\ArchPreset;
 
-uses(TestCase::class)->in(__DIR__);
+// Unit stays framework-free (testing/test-layers).
+uses(TestCase::class)->in('Feature');
 
 ArchPreset::register();

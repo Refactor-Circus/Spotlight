@@ -19,15 +19,13 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        php: [8.3, 8.4, 8.5]
-        laravel: [12.*, 13.*]
+        php: [8.5]
+        laravel: [13.*]
         stability: [prefer-lowest, prefer-stable]
         include:
-          - laravel: 12.*
-            testbench: 10.*
           - laravel: 13.*
             testbench: 11.*
 
@@ -41,7 +39,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: dom, curl, libxml, mbstring, zip, fileinfo, sqlite, pdo_sqlite, bcmath, intl
+          extensions: dom, curl, libxml, mbstring, zip, fileinfo, sqlite, pdo_sqlite, bcmath, intl, sockets, sodium
           ini-values: error_reporting=E_ALL
           tools: composer:v2
           coverage: none
@@ -51,9 +49,29 @@ jobs:
           composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
           composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress --no-scripts
           composer run prepare
+          # The matrix pins above rewrote composer.json; ComposerTest reads the committed one.
+          git checkout -- composer.json
+
+      # The install skips scripts, so Ringside's plugin has not synced: the
+      # gitignored generated files are rebuilt here, and the committed ones
+      # (the AGENTS.md block, agent settings) must come out unchanged.
+      - name: Ring Master generated files
+        if: runner.os != 'Windows'
+        run: |
+          vendor/bin/ringside sync
+          git diff --exit-code -- AGENTS.md .agents docs/agent
+
+      - name: Ring Master check
+        if: runner.os != 'Windows'
+        run: vendor/bin/ringside check
 
       - name: PHPStan
+        if: runner.os != 'Windows'
         run: composer analyse
+
+      - name: PHPStan (Windows)
+        if: runner.os == 'Windows'
+        run: vendor/bin/phpstan analyse --configuration=phpstan.windows.neon --no-progress
 
       - name: Linter
         run: composer lint:check
@@ -69,3 +87,38 @@ jobs:
       - name: Test Suite (Windows)
         if: runner.os == 'Windows'
         run: vendor/bin/pest
+
+  # The TypeScript client (@refactor-circus/spotlight-client): its Vitest
+  # tests run against a mocked fetch, outside Pest, which cannot run npm
+  # (criterion 35, D-022).
+  client:
+    runs-on: ubuntu-latest
+
+    name: TypeScript client
+
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
