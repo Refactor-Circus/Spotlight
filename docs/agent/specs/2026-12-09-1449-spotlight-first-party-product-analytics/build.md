@@ -178,3 +178,36 @@ Destinations, formatters and transports (criteria 19, 21, 22, 23, 24, 25, 26).
 - Checked the committed tests against criteria 19 and 21 to 26. They cover: channels `spotlight.{name}` with their transport and `body_policy`; secrets only in `credentials` and absent from `describe()`; the host `impex.channels` entry left alone; a stored channel overriding; the EventFilter table (`*`, exact, `Prefix*`, non-match); Segment `/v1/batch` with basic auth, the 500 KB split, the 32 KB skip-and-report and failed receipts for 400/429/500/503; the Stretch bulk body with `_id` = uuid; the log channel; one ledger row per page on each transport; the write key and URL userinfo kept out of ledger rows and reported exceptions; `extend()` with a custom formatter; and an unknown driver that throws only on `resolve()`.
 - Run: `composer test` in the worktree. PHPStan 0 errors, Pint clean, type coverage 100%, Pest 310 passed (773 assertions).
 - Changed: nothing in the group's code or tests. Deviations are as listed in "## Group 4".
+
+## Group 5
+
+Delivery flow and schedule (criteria 12, 20, 21, 26). Tasks 5.1, 5.2 and 5.4 are done. 5.3 is done except `Spotlight::destinations()`, which waits on a decision: the spec names the method (criterion 36) but not what it returns.
+
+### Files
+
+- `src/Domains/Destination/Flows/DeliverFlow.php`: `spotlight-deliver`, `handle(string $destination, ?array $window = null)`. First `ClaimWindowAction` as a recorded step. Then, when the window is not empty, `batch(TrackedEventPageSource::class, …)->using(SendTrackedEventPageAction::class)->chunk(10)->tries(delivery.tries)->allowFailures(0)`. On a live run, `AdvanceCursorAction` follows. Returns `{destination, from, to, pages, replay}`.
+- `src/Domains/Destination/Actions/ClaimWindowAction.php`: the window is `(cursor, upper]`. `upper` is the highest id created at least `settle_seconds` ago, capped at `cursor + max_per_run`. A replay starts from 0 and ignores the cursor. The destination is resolved first, so an unknown driver throws `UnknownDestinationException` before any page.
+- `src/Domains/Destination/Actions/AdvanceCursorAction.php`: monotonic, and keeps `last_run_id`.
+- `src/Domains/Destination/Actions/SendTrackedEventPageAction.php`: loads the page by id bounds and filter, formats it inside `Reentrancy::during()`, and calls `Impex::send('spotlight.{name}')` with the run id in `links`. A failed receipt throws `PageNotSentException`.
+- `src/Domains/Destination/Batch/TrackedEventPageSource.php`: scans the window in id order in bounded chunks. Each item is a page of up to `batch_size` matching events, keyed `{name}:{fromId}-{toId}`. Its payload holds only the id bounds, run id and replay filter, never event data.
+- `src/Domains/Destination/Services/DeliverySchedule.php`: `register(Schedule)` adds one `spotlight:deliver:{name}` entry per destination, on its own cron, once each. `start($name)` does nothing while the `last_run_id` run is unfinished. Otherwise it calls `Impex::run('spotlight-deliver', [$name], RunTrigger::Schedule, idempotencyKey: 'spotlight.{name}:{Y-m-d\TH:i}')`, stores the run id in `last_run_id`, and returns null quietly on `DisabledFlowException`.
+- `src/Domains/Destination/DestinationServiceProvider.php`: registers the flow with Impex's `FlowRegistry` and, in console only, the schedule entries (both `callAfterResolving`).
+- `src/Spotlight.php`, `src/Facades/Spotlight.php`: `extend(string $driver, class-string<Destination> $formatter): void`, with its `@method` line. `destinations()` is not added yet (see above).
+- Tests in `tests/Feature/Delivery/`:
+  - `DeliverFlowTest.php`: cursor advance; a failing page leaves the cursor and the rerun delivers; the settle window; `max_per_run`; an empty window; id-bounds-only payloads; ledger links; the filter table (with the cursor moving past non-matches); replay never moves the cursor; good beside bad destination; re-entrancy with and without a throwing formatter
+  - `DeliveryScheduleTest.php`: one entry per destination on its cron, none with no destinations; the minute-slot key; a double fire gives one run; new runs after an empty or failed run; no start while unfinished, until Impex's deadline sweep; a paused flow skipped
+  - `DeliveryActionsTest.php`: the claim and cursor actions on their own
+
+### Tests
+
+- `composer test:unit` in the worktree: 366 passed (992 assertions). `composer analyse`: 0 errors. `composer lint:check`: passes.
+
+### Deviations
+
+- Files outside the group's list:
+  - `src/Domains/Destination/Support/PageQuery.php`: the source and the page action share one set of page rules (destination filter plus replay filter).
+  - `src/Domains/Destination/Exceptions/PageNotSentException.php`: errors/exceptions requires a package exception for the failed receipt. It never quotes the transport's error, which might hold credentials.
+  - `tests/Fixtures/Delivery.php` and `tests/Fixtures/Delivery/LoopingFormatter.php`: shared fixtures, under testing/test-layers.
+  - `docs/agent/standards-feedback.md`: an `actions/actions-events` row for the three Impex actions. The spec's "Departures from standards" names this departure.
+  - `src/Domains/TrackedEvent/Services/EventCapture.php`, `src/Domains/TrackedEvent/TrackedEventServiceProvider.php`, `tests/Feature/Capture/TrackTest.php`: a one-line import reorder by Pint. The D-024 commit `1f0f9a2` left them failing `composer lint:check`.
+- The schedule entries are added only when running in console, since the console `Schedule` resolves only there.

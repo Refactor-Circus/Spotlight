@@ -7,6 +7,8 @@ namespace RefactorCircus\Spotlight;
 use BackedEnum;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
+use RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination;
+use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Services\EventCapture;
 
@@ -43,5 +45,18 @@ final class Spotlight
 
         // Resolved per call: the capture reads the current request's state.
         return $this->container->make(EventCapture::class)->track($name, $properties, $user);
+    }
+
+    /**
+     * Register a formatter for a destination driver. A destination whose
+     * `driver` is that name formats its pages with it and sends them with
+     * the transport registered with `Impex::transports()->extend()` under
+     * the same name. Lasts for the process.
+     *
+     * @param  class-string<Destination>  $formatter
+     */
+    public function extend(string $driver, string $formatter): void
+    {
+        $this->container->make(DestinationRegistry::class)->extend($driver, $formatter);
     }
 }

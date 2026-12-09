@@ -1,6 +1,6 @@
 # Tasks: Spotlight
 
-All groups build in `Spotlight/` (package: Spotlight). Keystone's `trackable-events` spec (`Trackable`, `TracksEvent`, `TrackedEventName`) must exist on a Keystone branch first; until it merges, Group 1 points Keystone at that job's worktree through a gitignored `composer.local.json`, as Guardian did for its unmerged dependencies.
+All groups build in `Spotlight/` (package: Spotlight). `Trackable`, `TracksEvent` and `TrackedEventName` live in Spotlight (D-024); Spotlight requires tagged Keystone `^2.1`.
 
 ## Group 1: Wire the package into the suite
 package: Spotlight
@@ -57,10 +57,10 @@ depends on: 3, 4
 files: src/Domains/Destination/Flows/DeliverFlow.php, src/Domains/Destination/Batch/TrackedEventPageSource.php, src/Domains/Destination/Actions/ClaimWindowAction.php, src/Domains/Destination/Actions/AdvanceCursorAction.php, src/Domains/Destination/Actions/SendTrackedEventPageAction.php, src/Domains/Destination/Services/DeliverySchedule.php, src/Domains/Destination/DestinationServiceProvider.php, src/Spotlight.php, src/Facades/Spotlight.php, tests/Feature/Delivery/**
 criteria: 12, 20, 21, 26
 
-- [ ] 5.1 Write tests with Impex::run() on the sync queue and Testing\Flows asserts: completed run advances the cursor; failing page leaves it and a rerun delivers; settle window respected; max_per_run cap; empty window doesn't block the next run; overlapping start skipped while last_run_id is unfinished; minute-slot idempotency dedupes a double fire; one schedule entry per destination; batch item payloads hold id bounds only (no event data); non-matching events skipped with cursor moving past; re-entrancy during delivery; good destination delivers beside a bad one.
-- [ ] 5.2 Implement TrackedEventPageSource, ClaimWindowAction, AdvanceCursorAction (monotonic), SendTrackedEventPageAction (formats the page, Impex::send, throws on failed receipt, run id in links) and DeliverFlow (handle(string $destination, ?array $window = null), batch()->tries(delivery.tries)->allowFailures(0)).
+- [x] 5.1 Write tests with Impex::run() on the sync queue and Testing\Flows asserts: completed run advances the cursor; failing page leaves it and a rerun delivers; settle window respected; max_per_run cap; empty window doesn't block the next run; overlapping start skipped while last_run_id is unfinished; minute-slot idempotency dedupes a double fire; one schedule entry per destination; batch item payloads hold id bounds only (no event data); non-matching events skipped with cursor moving past; re-entrancy during delivery; good destination delivers beside a bad one.
+- [x] 5.2 Implement TrackedEventPageSource, ClaimWindowAction, AdvanceCursorAction (monotonic), SendTrackedEventPageAction (formats the page, Impex::send, throws on failed receipt, run id in links) and DeliverFlow (handle(string $destination, ?array $window = null), batch()->tries(delivery.tries)->allowFailures(0)).
 - [ ] 5.3 Implement DeliverySchedule (one console Schedule entry per destination calling Impex::run with the minute-slot key and the unfinished-run skip) and Spotlight::extend()/destinations() on the entry point and facade.
-- [ ] 5.4 Run vendor/bin/pest; all green.
+- [x] 5.4 Run vendor/bin/pest; all green.
 
 ## Group 6: Replay, prune and forget
 package: Spotlight
