@@ -27,6 +27,7 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Redactor;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Reentrancy;
 use RefactorCircus\Spotlight\Spotlight;
 use RefactorCircus\Spotlight\Support\Correlation;
+use RefactorCircus\Spotlight\Testing\SpotlightFake;
 use Throwable;
 
 /**
@@ -81,7 +82,7 @@ final class EventCapture
                 return;
             }
 
-            $this->write($this->prepare($event->trackAs(), $event->trackProperties(), $user, $event::class));
+            $this->write($this->prepare($event->trackAs(), $event->trackProperties(), $user, $event::class), $user);
         } catch (Throwable $e) {
             report($e);
         }
@@ -111,7 +112,7 @@ final class EventCapture
 
             [$name, $resolver] = $this->entry($event, $mapping);
 
-            $this->write($this->prepare($name, $resolver === null ? [] : $this->resolve($event, $resolver), $user, $event::class));
+            $this->write($this->prepare($name, $resolver === null ? [] : $this->resolve($event, $resolver), $user, $event::class), $user);
         } catch (Throwable $e) {
             report($e);
         }
@@ -140,7 +141,7 @@ final class EventCapture
 
             $data = $this->prepare($event, $properties, $user);
 
-            return $this->write($data) ?? self::pending($data);
+            return $this->write($data, $user) ?? self::pending($data);
         } catch (Throwable $e) {
             report($e);
 
@@ -172,7 +173,7 @@ final class EventCapture
             return self::pending($data);
         }
 
-        return $this->write($data) ?? self::pending($data);
+        return $this->write($data, $user) ?? self::pending($data);
     }
 
     /**
@@ -378,14 +379,21 @@ final class EventCapture
 
     /**
      * Write the record once any open transaction commits: inline with
-     * `spotlight.queue.sync`, else through the queue. Returns the stored
-     * event when it was written inline right away.
+     * `spotlight.queue.sync`, else through the queue, or to the fake while
+     * `Spotlight::fake()` is on. Returns the stored event when it was
+     * written inline right away.
      */
-    private function write(RecordTrackedEventData $data): ?TrackedEventModel
+    private function write(RecordTrackedEventData $data, Authenticatable $user): ?TrackedEventModel
     {
         $stored = null;
 
-        $this->afterCommit(function () use ($data, &$stored): void {
+        $this->afterCommit(function () use ($data, $user, &$stored): void {
+            if ($this->container->bound(SpotlightFake::class)) {
+                $this->container->make(SpotlightFake::class)->record($data, $user);
+
+                return;
+            }
+
             if (filter_var($this->config->get('spotlight.queue.sync', false), FILTER_VALIDATE_BOOLEAN)) {
                 $stored = $this->container->make(RecordTrackedEventAction::class)->execute($data);
 

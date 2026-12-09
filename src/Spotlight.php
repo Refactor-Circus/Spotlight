@@ -16,6 +16,7 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgottenUser;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Services\EventCapture;
 use RefactorCircus\Spotlight\Exceptions\UnknownDestinationException;
+use RefactorCircus\Spotlight\Testing\SpotlightFake;
 
 /**
  * Spotlight's public API and the `Spotlight` facade's target, bound as a
@@ -90,5 +91,21 @@ final class Spotlight
             'user_type' => $userType,
             'user_id' => (string) $userId,
         ]));
+    }
+
+    /**
+     * Fake Spotlight for a test: from now on nothing is stored, queued,
+     * delivered or sent, while the user resolution, redaction, size limit
+     * and destination filters still run. Assert on the fake it returns
+     * (`assertTracked()`, `assertNotTracked()`, `assertNothingTracked()`,
+     * `assertSentTo()`). Each call starts a fresh, empty fake.
+     */
+    public function fake(): SpotlightFake
+    {
+        $fake = new SpotlightFake($this->container->make(DestinationRegistry::class));
+
+        $this->container->instance(SpotlightFake::class, $fake);
+
+        return $fake;
     }
 }

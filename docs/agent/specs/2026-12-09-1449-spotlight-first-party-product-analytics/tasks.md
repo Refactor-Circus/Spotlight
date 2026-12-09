@@ -102,7 +102,7 @@ depends on: 8
 files: src/Testing/SpotlightFake.php, src/Spotlight.php, src/Facades/Spotlight.php, README.md, CHANGELOG.md, resources/boost/skills/**, tests/Feature/FakeTest.php, tests/Feature/FacadeTest.php, tests/Feature/DocsTest.php, tests/Feature/BoostSkillTest.php
 criteria: 36, 37, 38, 39
 
-- [ ] 9.1 Write tests: facade @method docblock matches the implementation and BackedEnum names stored as values; the fake stores/sends/starts nothing, runs resolution, redaction, size cap and filters, and each assertion passes and fails; DocsTest phrases for every README topic of criterion 38 and config key, and README samples reference existing classes; the Boost skill exists, names the facade methods and config keys, and is current.
-- [ ] 9.2 Implement SpotlightFake and Spotlight::fake() with assertTracked, assertNotTracked, assertNothingTracked and assertSentTo.
-- [ ] 9.3 Write README.md (every topic of criterion 38, including Impex's scheduler and impex:tick, the settle window, and the ledger body policy) and CHANGELOG.md, then generate the Boost skill with the package-generate-skill approach.
-- [ ] 9.4 Run vendor/bin/pest; all green.
+- [x] 9.1 Write tests: facade @method docblock matches the implementation and BackedEnum names stored as values; the fake stores/sends/starts nothing, runs resolution, redaction, size cap and filters, and each assertion passes and fails; DocsTest phrases for every README topic of criterion 38 and config key, and README samples reference existing classes; the Boost skill exists, names the facade methods and config keys, and is current.
+- [x] 9.2 Implement SpotlightFake and Spotlight::fake() with assertTracked, assertNotTracked, assertNothingTracked and assertSentTo.
+- [x] 9.3 Write README.md (every topic of criterion 38, including Impex's scheduler and impex:tick, the settle window, and the ledger body policy) and CHANGELOG.md, then generate the Boost skill with the package-generate-skill approach.
+- [x] 9.4 Run vendor/bin/pest; all green.

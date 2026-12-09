@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static void extend(string $driver, class-string<\RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination> $formatter)
  * @method static \RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry destinations()
  * @method static \RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgottenUser forget(string $userType, int|string $userId)
+ * @method static \RefactorCircus\Spotlight\Testing\SpotlightFake fake()
  *
  * @see \RefactorCircus\Spotlight\Spotlight
  */

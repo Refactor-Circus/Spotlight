@@ -103,3 +103,9 @@
 - Rationale: user chose the recommended option.
 - Date: 2026-12-09
 - Raised by: build (group 6 implementer)
+
+## D-028: What signature should Spotlight::fake() have? (decided by the build under D-027)
+- Choice: `fake(): SpotlightFake` on the entry point, with a matching facade `@method` line, as `track()`/`extend()`/`destinations()`/`forget()` are (architecture/public-api). Each call binds a fresh `RefactorCircus\Spotlight\Testing\SpotlightFake` in the container and returns it; assertions are called on the returned fake (`$fake->assertTracked(...)`), not statically on the facade. `EventCapture` hands each ready event to the bound fake instead of writing it, so resolution, redaction, the size limit and destination filters run as for real. The fake also offers `tracked()` and `sent()`.
+- Rationale: closest existing surface is the entry point and its facade docblock, which criterion 36's reflection test checks; Laravel's static `Facade::fake()` + root swap would need the fake to stand in for the final `Spotlight` class.
+- Date: 2026-12-09
+- Raised by: build (group 9 implementer)
