@@ -24,7 +24,7 @@
         "laravel/passport": "^13.12",
         "refactor-circus/impex": "^2.1",
         "refactor-circus/keystone": "^2.2",
-        "refactor-circus/stretch": "^2.1"
+        "refactor-circus/stretch": "^1.0"
     },
     "require-dev": {
         "dedoc/scramble": "^0.13.55",

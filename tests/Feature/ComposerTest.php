@@ -40,7 +40,7 @@ it('requires php, laravel and passport at keen\'s constraints, and keystone, imp
         'laravel/passport' => '^13.12',
         'refactor-circus/impex' => '^2.1',
         'refactor-circus/keystone' => '^2.2',
-        'refactor-circus/stretch' => '^2.1',
+        'refactor-circus/stretch' => '^1.0',
     ]);
 });
 
