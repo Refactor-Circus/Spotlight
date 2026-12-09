@@ -106,3 +106,12 @@ criteria: 36, 37, 38, 39
 - [x] 9.2 Implement SpotlightFake and Spotlight::fake() with assertTracked, assertNotTracked, assertNothingTracked and assertSentTo.
 - [x] 9.3 Write README.md (every topic of criterion 38, including Impex's scheduler and impex:tick, the settle window, and the ledger body policy) and CHANGELOG.md, then generate the Boost skill with the package-generate-skill approach.
 - [x] 9.4 Run vendor/bin/pest; all green.
+
+## Group 10: Rework 1: configurable secret keys for custom drivers
+depends on: 9
+files: config/spotlight.php, src/Domains/Destination/Services/DestinationRegistry.php, src/Spotlight.php, src/Facades/Spotlight.php, tests/Feature/Destinations/SecretKeysTest.php, tests/Feature/ConfigTest.php, README.md, resources/boost/skills/spotlight/SKILL.md
+criteria: 2, 22, 36, 38
+
+- [ ] 10.1 Write tests: a custom driver registered with `Spotlight::extend()` whose destination entry has `api_key` keeps it out of the Impex channel options and `describe()` when `api_key` is listed in `spotlight.delivery.secret_keys` or passed to `extend()`, and it reaches the transport through credentials; built-in `write_key`/`regulations_token` still routed; config default `secret_keys` is `[]` (D-028).
+- [ ] 10.2 Add `spotlight.delivery.secret_keys` (banner documents it), the optional secret-keys argument on `Spotlight::extend()` (facade @method updated), and route the merged list in `DestinationRegistry`; update README and the Boost skill.
+- [ ] 10.3 Run vendor/bin/pest; all green.

@@ -109,3 +109,9 @@
 - Rationale: closest existing surface is the entry point and its facade docblock, which criterion 36's reflection test checks; Laravel's static `Facade::fake()` + root swap would need the fake to stand in for the final `Spotlight` class.
 - Date: 2026-12-09
 - Raised by: build (group 9 implementer)
+
+## D-028: Should custom-driver secret keys be kept out of Impex channel options?
+- Choice: Yes. Add `spotlight.delivery.secret_keys` (list of extra destination keys routed to the Impex channel's `credentials`, merged with the built-in `write_key` and `regulations_token`), and let `Spotlight::extend()` take an optional list of the driver's secret keys too.
+- Rationale: user chose the recommended option; a custom driver's `api_key` must never appear in Impex `describe()`, the API or MCP.
+- Date: 2026-12-09
+- Raised by: review round 1 (security)
