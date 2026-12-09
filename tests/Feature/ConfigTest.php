@@ -159,7 +159,7 @@ it('documents that destination secrets go in the Impex channel\'s credentials, n
         ->and($section)->toContain('regulations_token');
 });
 
-it('documents delivery.secret_keys as routing extra destination keys to the credentials (D-028)', function (): void {
+it('documents delivery.secret_keys as routing extra destination keys to the credentials (D-030)', function (): void {
     $source = (string) file_get_contents(spotlightConfigPath());
     $banner = Str::of($source)->after('| Delivery')->before('*/')->toString();
 

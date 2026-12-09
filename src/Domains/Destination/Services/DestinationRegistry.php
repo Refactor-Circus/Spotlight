@@ -27,7 +27,7 @@ use RefactorCircus\Spotlight\Exceptions\UnknownDestinationException;
  *
  * A destination's secret keys go in its channel's credentials, which Impex
  * never shows, and every other driver key in its options, which Impex's
- * describe(), API and MCP tools do (D-028). The secret keys are the built-in
+ * describe(), API and MCP tools do (D-030). The secret keys are the built-in
  * ones, those listed in `spotlight.delivery.secret_keys`, and those its
  * driver named to extend().
  *

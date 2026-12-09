@@ -110,7 +110,7 @@
 - Date: 2026-12-09
 - Raised by: build (group 9 implementer)
 
-## D-028: Should custom-driver secret keys be kept out of Impex channel options?
+## D-030: Should custom-driver secret keys be kept out of Impex channel options?
 - Choice: Yes. Add `spotlight.delivery.secret_keys` (list of extra destination keys routed to the Impex channel's `credentials`, merged with the built-in `write_key` and `regulations_token`), and let `Spotlight::extend()` take an optional list of the driver's secret keys too.
 - Rationale: user chose the recommended option; a custom driver's `api_key` must never appear in Impex `describe()`, the API or MCP.
 - Date: 2026-12-09

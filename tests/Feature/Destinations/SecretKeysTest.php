@@ -13,7 +13,7 @@ use RefactorCircus\Spotlight\Tests\Fixtures\Destinations;
 use RefactorCircus\Spotlight\Tests\Fixtures\Destinations\WebhookFormatter;
 
 /*
- * Secret keys of custom drivers (D-028, criteria 2, 22 and 26): a key listed
+ * Secret keys of custom drivers (D-030, criteria 2, 22 and 26): a key listed
  * in `spotlight.delivery.secret_keys`, or passed to Spotlight::extend() for
  * the driver, goes in the Impex channel's credentials beside the built-in
  * `write_key` and `regulations_token`, never in its options, which Impex's

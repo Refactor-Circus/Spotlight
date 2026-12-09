@@ -60,7 +60,7 @@ final class Spotlight
      * the same name. Lasts for the process.
      *
      * `$secretKeys` names the driver's destination keys that are secrets,
-     * such as an `api_key` (D-028): like `write_key` and the keys in
+     * such as an `api_key` (D-030): like `write_key` and the keys in
      * `spotlight.delivery.secret_keys`, they go in the Impex channel's
      * credentials, which Impex never shows, never in its options.
      *
