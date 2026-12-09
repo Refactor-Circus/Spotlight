@@ -5,6 +5,8 @@ declare(strict_types=1);
 use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
 use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayedActionEvent;
 use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackedActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackingActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordingActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventsPrunedActionEvent;
@@ -50,6 +52,8 @@ function spotlightAuditExpectations(): array
     return [
         TrackedEventRecordingActionEvent::class => true,
         TrackedEventRecordedActionEvent::class => true,
+        EventTrackingActionEvent::class => true,
+        EventTrackedActionEvent::class => true,
         // Administrative: Keen audits them.
         UserForgettingActionEvent::class => false,
         UserForgottenActionEvent::class => false,

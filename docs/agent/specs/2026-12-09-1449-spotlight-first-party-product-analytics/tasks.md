@@ -80,11 +80,11 @@ depends on: 6
 files: src/Domains/TrackedEvent/Http/**, src/Domains/TrackedEvent/Resources/TrackedEventResource.php, src/Domains/TrackedEvent/Actions/TrackEventAction.php, src/Domains/TrackedEvent/Data/TrackEventData.php, src/Domains/TrackedEvent/Events/EventTrack*ActionEvent.php, src/Domains/TrackedEvent/Actions/ListTrackedEventsAction.php, src/Domains/TrackedEvent/Actions/ShowTrackedEventAction.php, src/Domains/TrackedEvent/Data/ListTrackedEventsData.php, src/Domains/TrackedEvent/Mcp/**, src/Domains/TrackedEvent/routes.php, src/Domains/Destination/Http/**, src/Domains/Destination/Resources/DestinationResource.php, src/Domains/Destination/Actions/ListDestinationsAction.php, src/Domains/Destination/Mcp/**, src/Domains/Destination/routes.php, src/Mcp/SpotlightServer.php, src/SpotlightServiceProvider.php, tests/Feature/Http/**, tests/Feature/Mcp/**
 criteria: 17, 27, 31, 32, 33
 
-- [ ] 7.1 Write tests: POST /track (202 + id, 401, allowlist 422, count/depth 422, body 413 before validation, per-user rate limit with Retry-After and reset, message_id dedupe per user / 422 across users / non-uuid 422, ignored client fields, context.source = client, middleware follows client.guards, TrackEvent action events unaudited); GET events (filters, cursor pagination, per_page cap, to-before-from 422), show event, GET destinations (exact keys, cursor, behind, last run), POST users/forget; 401/403/200 per route, no default role grants, own-filter still 403; uuid exposed and bigint id hidden; each MCP tool equals its route's data and error field.
-- [ ] 7.2 Implement TrackEventData/TrackEventAction, the track request (size guard, rate limiter, guards from config) and controller.
-- [ ] 7.3 Implement list/show events and list destinations actions, requests, controllers, TrackedEventResource and DestinationResource, the forget request, and routes.php for both domains in the configured group with spotlight.correlate.
-- [ ] 7.4 Implement the five MCP tools on SpotlightServer.
-- [ ] 7.5 Run vendor/bin/pest; all green.
+- [x] 7.1 Write tests: POST /track (202 + id, 401, allowlist 422, count/depth 422, body 413 before validation, per-user rate limit with Retry-After and reset, message_id dedupe per user / 422 across users / non-uuid 422, ignored client fields, context.source = client, middleware follows client.guards, TrackEvent action events unaudited); GET events (filters, cursor pagination, per_page cap, to-before-from 422), show event, GET destinations (exact keys, cursor, behind, last run), POST users/forget; 401/403/200 per route, no default role grants, own-filter still 403; uuid exposed and bigint id hidden; each MCP tool equals its route's data and error field.
+- [x] 7.2 Implement TrackEventData/TrackEventAction, the track request (size guard, rate limiter, guards from config) and controller.
+- [x] 7.3 Implement list/show events and list destinations actions, requests, controllers, TrackedEventResource and DestinationResource, the forget request, and routes.php for both domains in the configured group with spotlight.correlate.
+- [x] 7.4 Implement the five MCP tools on SpotlightServer.
+- [x] 7.5 Run vendor/bin/pest; all green.
 
 ## Group 8: OpenAPI and TypeScript client
 package: Spotlight

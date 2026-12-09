@@ -64,5 +64,8 @@ final class DestinationServiceProvider extends ServiceProvider
                 $this->app->make(DeliverySchedule::class)->register($schedule);
             });
         }
+
+        // List destinations: in the API group.
+        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
     }
 }

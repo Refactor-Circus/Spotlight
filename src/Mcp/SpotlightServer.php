@@ -9,6 +9,11 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 use Laravel\Mcp\Server\Tool;
 use RefactorCircus\Keystone\Mcp\Server;
+use RefactorCircus\Spotlight\Domains\Destination\Mcp\Tools\ListSpotlightDestinationsTool;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Mcp\Tools\ForgetSpotlightUserTool;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Mcp\Tools\ListSpotlightEventsTool;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Mcp\Tools\ShowSpotlightEventTool;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Mcp\Tools\TrackSpotlightEventTool;
 
 #[Name('Spotlight')]
 #[Version('1.0.0')]
@@ -23,7 +28,13 @@ final class SpotlightServer extends Server
     /**
      * @var array<int, class-string<Tool>>
      */
-    public const array TOOLS = [];
+    public const array TOOLS = [
+        ListSpotlightEventsTool::class,
+        ShowSpotlightEventTool::class,
+        ListSpotlightDestinationsTool::class,
+        TrackSpotlightEventTool::class,
+        ForgetSpotlightUserTool::class,
+    ];
 
     /**
      * @var array<int, class-string<Tool>|Tool>

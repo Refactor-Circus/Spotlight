@@ -25,6 +25,9 @@ final class TrackedEventServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->listen($this->app->make(Dispatcher::class));
+
+        // Track, list and show events, forget a user: in the API group.
+        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
     }
 
     /**

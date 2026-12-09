@@ -302,3 +302,40 @@ Finishes task 6.4 with `Spotlight::forget()`, per D-026, and task 6.5.
 ### Deviations
 
 - None. `ForgottenUser` is now public API, since `forget()` returns it (D-026).
+
+## Group 7 (salvaged)
+
+The build agent stopped without returning a result. There was no index lock and no merge or rebase in progress. All of group 7's work was in the tree, uncommitted.
+
+### What I found
+
+- In the group's paths:
+  - TrackedEvent: `TrackEventData`, `TrackEventAction`, the `EventTracking`/`EventTracked` action events, `ListTrackedEventsData` and the list/show actions.
+  - `Http/` (controllers; the store, index, show and forget requests; `ForgottenUserResource`), `TrackedEventResource`, the four MCP tools and their requests, and `routes.php`.
+  - Destination: `ListDestinationsAction`, `Http/` (controller, index request), `DestinationResource`, the MCP tool and its request, and `routes.php`.
+  - `SpotlightServer::TOOLS` with the five tools.
+  - `SpotlightServiceProvider`, which defines the three permissions in Keystone's `Abilities` registry and grants them to no role.
+  - Tests: `tests/Feature/Http/{Track,Events,Destinations,ForgetUser,Authorization}Test.php` and `tests/Feature/Mcp/ParityTest.php`.
+- Outside the group's paths, but all of it group 7's work. No other group has uncommitted work: groups 1 to 6 are committed, and groups 8 and 9 depend on 7.
+  - `src/Domains/TrackedEvent/Services/EventCapture.php`: a `client()` entry point (`context.source = client`, the client's `message_id` as the uuid, failures thrown to the caller) and the `CLIENT` constant.
+  - `src/Domains/TrackedEvent/TrackedEventServiceProvider.php` and `src/Domains/Destination/DestinationServiceProvider.php`: each loads its `routes.php` with `loadApiRoutesFrom()`.
+  - `src/Domains/TrackedEvent/Support/ClientLimits.php`: the 413 size guard and the per-user rate limiter, shared by `/track` and the MCP tool.
+  - `src/Domains/TrackedEvent/Exceptions/ClientEventTooLargeException.php` and `TooManyClientEventsException.php`: the 413 and the 429 with `Retry-After`.
+  - `src/Domains/Destination/Data/DestinationProgress.php`: the read shape `ListDestinationsAction` returns.
+  - `tests/Feature/AuditInterfacesTest.php`: the two track action events, expected to be `UnauditedActionEvent` (criterion 17).
+- `composer test:unit`: 507 of 508 passed. `TrackTest` "authenticates with the guards in client.guards" failed on `getByName('spotlight.track.store')`. Laravel fills the route name lookup once, after boot. When the test re-registers the provider, the new route is matched by requests, but the lookup still returns the old route.
+
+### What I committed
+
+- The fix: the test now calls `Route::getRoutes()->refreshNameLookups()` after re-registering the provider. The route code is unchanged.
+- Everything listed above, including the out-of-group files. Without them, the group's code refers to classes that don't exist and its routes are never loaded.
+- `composer test:unit`: 508 passed (1475 assertions). `composer analyse`: 0 errors. `composer lint:check`: passes. `composer test:types`: 100%.
+
+### What is left
+
+- Nothing in group 7. Tasks 7.1 to 7.5 are ticked.
+
+### Deviations
+
+- The out-of-group files listed under "What I found".
+- `ForgottenUserResource` is at `src/Domains/TrackedEvent/Http/Resources/`, inside the group's `Http/**` path, not beside `TrackedEventResource` in `Resources/`.

@@ -49,6 +49,11 @@ use Throwable;
  */
 final class EventCapture
 {
+    /**
+     * The `context.source` of an event a client tracked.
+     */
+    public const string CLIENT = 'client';
+
     public function __construct(
         private readonly Container $container,
         private readonly Repository $config,
@@ -144,16 +149,44 @@ final class EventCapture
     }
 
     /**
-     * Build the record of one event, with no database or network work:
-     * redacted properties within the size limit, the user's morph type and
-     * key, the context, a new uuid and the time.
+     * Track a client event (`POST /track`, `track-spotlight-event-tool`) for
+     * the signed-in user who sent it: as track(), with the client's message
+     * id as the uuid when it sent one, and `context.source` set to `client`
+     * so it can be told apart from a server event of the same name.
+     *
+     * Unlike track(), a failure is thrown to the caller, which answers the
+     * client with it. While tracking is off, or Spotlight is recording or
+     * delivering, nothing is stored and the event is returned unsaved.
+     * Returns the stored event, or the one queued to be stored (not yet
+     * saved).
      *
      * @param  array<array-key, mixed>  $properties
-     * @param  class-string|null  $source  The event class, when there is one.
      *
      * @throws PropertiesTooLargeException
      */
-    private function prepare(string $event, array $properties, Authenticatable $user, ?string $source = null): RecordTrackedEventData
+    public function client(string $event, array $properties, Authenticatable $user, ?string $uuid = null): TrackedEventModel
+    {
+        $data = $this->prepare($event, $properties, $user, uuid: $uuid, context: ['source' => self::CLIENT]);
+
+        if (! $this->enabled() || $this->reentrancy->active()) {
+            return self::pending($data);
+        }
+
+        return $this->write($data) ?? self::pending($data);
+    }
+
+    /**
+     * Build the record of one event, with no database or network work:
+     * redacted properties within the size limit, the user's morph type and
+     * key, the context, a new uuid (or the given one) and the time.
+     *
+     * @param  array<array-key, mixed>  $properties
+     * @param  class-string|null  $source  The event class, when there is one.
+     * @param  array<string, mixed>  $context  Added to the built context.
+     *
+     * @throws PropertiesTooLargeException
+     */
+    private function prepare(string $event, array $properties, Authenticatable $user, ?string $source = null, ?string $uuid = null, array $context = []): RecordTrackedEventData
     {
         $properties = $this->redactor()->redact($properties);
         $bytes = strlen(json_encode($properties, JSON_THROW_ON_ERROR));
@@ -166,13 +199,13 @@ final class EventCapture
         $key = $user->getAuthIdentifier();
 
         return new RecordTrackedEventData(
-            uuid: (string) Str::uuid7(),
+            uuid: $uuid ?? (string) Str::uuid7(),
             event: $event,
             properties: $properties,
             userType: $user instanceof Model ? $user->getMorphClass() : $user::class,
             // Callers pass only identified() users, whose key is scalar.
             userKey: is_scalar($key) ? (string) $key : '',
-            context: $this->context($source),
+            context: [...$this->context($source), ...$context],
             occurredAt: now()->toImmutable(),
         );
     }
