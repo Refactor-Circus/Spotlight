@@ -91,3 +91,15 @@
 - Rationale: user chose the recommended option.
 - Date: 2026-12-09
 - Raised by: build (group 5 implementer)
+
+## D-026: What signature should Spotlight::forget() have?
+- Choice: `forget(string $userType, int|string $userId): ForgottenUser`, the stored morph pair, as the command, `POST users/forget` and the MCP tool take it.
+- Rationale: user chose the recommended option; it works after the user row is gone.
+- Date: 2026-12-09
+- Raised by: build (group 6 implementer)
+
+## D-027: Facade methods the spec names without a signature
+- Choice: The build decides them from the closest existing surface (command, route, MCP tool or action), records each as a decision here, and lists them in the PR. It does not stop to ask.
+- Rationale: user chose the recommended option.
+- Date: 2026-12-09
+- Raised by: build (group 6 implementer)
