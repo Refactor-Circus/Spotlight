@@ -283,3 +283,22 @@ Replay, prune and forget (criteria 17, 28, 29, 30). Tasks 6.1, 6.2 and 6.3 are d
 - Segment's `workspace` option only gates `canForget()`, as criterion 30 asks. The Public API's `/regulations` endpoint works on the token's own workspace, so the workspace is not sent.
 - The Elasticsearch forget query matches on `userId` only, as criterion 30 says, not on `userType`. Two user types with the same key would both be removed there, which errs toward erasure.
 - `Spotlight::forget()` and its facade `@method` line are not added (see the decision).
+
+## Group 6 (forget())
+
+Finishes task 6.4 with `Spotlight::forget()`, per D-026, and task 6.5.
+
+### Files
+
+- `src/Spotlight.php`: `forget(string $userType, int|string $userId): ForgottenUser`. It builds `ForgetUserData::from(['user_type' => ..., 'user_id' => (string) $userId])`, so the same rules as the command and the route apply, and runs `ForgetUserAction` from the container. It throws `ValidationException` for an empty or over-long type or key, and `UnknownDestinationException` before anything is deleted.
+- `src/Facades/Spotlight.php`: the matching `@method static \RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgottenUser forget(string $userType, int|string $userId)` line.
+- `tests/Feature/ForgetUserActionTest.php`: `Spotlight::forget()` deletes only that user's rows and returns the `ForgottenUser` (dataset: an int key and a string key, both stored as `'7'`); the entry point dispatches the forgetting and forgotten action events; an empty type gives a `ValidationException` on `user_type`; an unknown driver is refused and nothing is deleted; the facade documents `forget()`, and reflection checks the entry point's parameter names, types and return type.
+
+### Tests
+
+- The new tests failed before the code existed (undefined method, missing `@method` line).
+- `composer test:unit`: 432 passed (1201 assertions). `composer analyse`: 0 errors. `composer lint:check`: passes.
+
+### Deviations
+
+- None. `ForgottenUser` is now public API, since `forget()` returns it (D-026).

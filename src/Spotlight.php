@@ -7,10 +7,15 @@ namespace RefactorCircus\Spotlight;
 use BackedEnum;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Validation\ValidationException;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Actions\ForgetUserAction;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgetUserData;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgottenUser;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Services\EventCapture;
+use RefactorCircus\Spotlight\Exceptions\UnknownDestinationException;
 
 /**
  * Spotlight's public API and the `Spotlight` facade's target, bound as a
@@ -68,5 +73,22 @@ final class Spotlight
     public function destinations(): DestinationRegistry
     {
         return $this->container->make(DestinationRegistry::class);
+    }
+
+    /**
+     * Forget a user (D-017, D-026): delete every tracked event they did and
+     * ask each destination that can to forget them, as `spotlight:forget`
+     * does. The user is named by the morph type and key their events store,
+     * so it works after the user row is gone.
+     *
+     * @throws ValidationException when the type or key is empty or too long
+     * @throws UnknownDestinationException before anything is deleted
+     */
+    public function forget(string $userType, int|string $userId): ForgottenUser
+    {
+        return $this->container->make(ForgetUserAction::class)->execute(ForgetUserData::from([
+            'user_type' => $userType,
+            'user_id' => (string) $userId,
+        ]));
     }
 }

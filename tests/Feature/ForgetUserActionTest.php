@@ -18,6 +18,8 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgettingActionEve
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgottenActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Exceptions\UnknownDestinationException;
+use RefactorCircus\Spotlight\Facades\Spotlight;
+use RefactorCircus\Spotlight\Spotlight as SpotlightEntryPoint;
 use RefactorCircus\Spotlight\Support\Tables;
 use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
 use RefactorCircus\Spotlight\Tests\Fixtures\Destinations;
@@ -232,6 +234,65 @@ it('dispatches the forgetting and forgotten action events', function (): void {
 
     Event::assertDispatched(UserForgettingActionEvent::class, fn (UserForgettingActionEvent $event): bool => $event->data->userType === 'user' && $event->data->userId === '7');
     Event::assertDispatched(UserForgottenActionEvent::class, fn (UserForgottenActionEvent $event): bool => $event->result->deleted === 2);
+});
+
+it('forgets a user through Spotlight::forget() by their stored morph pair (D-026)', function (int|string $userId): void {
+    Destinations::configure(['logs' => ['driver' => 'log', 'channel' => 'null']]);
+    Destinations::events(2, ['user_type' => 'user', 'user_id' => '7']);
+    $kept = Destinations::events(1, ['user_type' => 'user', 'user_id' => '8'])->firstOrFail();
+
+    $result = Spotlight::forget('user', $userId);
+
+    expect($result)->toBeInstanceOf(ForgottenUser::class)
+        ->and($result->deleted)->toBe(2)
+        ->and($result->userType)->toBe('user')
+        ->and($result->userId)->toBe('7')
+        ->and($result->destinations)->toBe(['logs' => ForgottenUser::NOT_SUPPORTED])
+        ->and(TrackedEventModel::query()->pluck('uuid')->all())->toBe([$kept->uuid]);
+})->with([
+    'an int key' => [7],
+    'a string key' => ['7'],
+]);
+
+it('runs ForgetUserAction from Spotlight::forget(), dispatching its action events', function (): void {
+    Destinations::configure([]);
+    Event::fake([UserForgettingActionEvent::class, UserForgottenActionEvent::class]);
+
+    app(SpotlightEntryPoint::class)->forget('admin', 'abc');
+
+    Event::assertDispatched(UserForgettingActionEvent::class, fn (UserForgettingActionEvent $event): bool => $event->data->userType === 'admin' && $event->data->userId === 'abc');
+    Event::assertDispatched(UserForgottenActionEvent::class);
+});
+
+it('validates the user named to Spotlight::forget()', function (): void {
+    Destinations::configure([]);
+
+    expect(fn (): ForgottenUser => Spotlight::forget('', 7))
+        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKey('user_type'));
+});
+
+it('refuses an unknown destination from Spotlight::forget() before deleting anything', function (): void {
+    Destinations::configure(['bad' => ['driver' => 'carrier-pigeon']]);
+    Destinations::events(1, ['user_type' => 'user', 'user_id' => '7']);
+
+    expect(fn (): ForgottenUser => Spotlight::forget('user', 7))->toThrow(UnknownDestinationException::class, '[bad]')
+        ->and(TrackedEventModel::query()->count())->toBe(1);
+});
+
+it('documents forget() on the facade with the entry point\'s signature', function (): void {
+    $docblock = (string) (new ReflectionClass(Spotlight::class))->getDocComment();
+
+    expect($docblock)->toContain('@method static \RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgottenUser forget(string $userType, int|string $userId)');
+
+    $method = new ReflectionMethod(SpotlightEntryPoint::class, 'forget');
+    $parameters = $method->getParameters();
+
+    expect($method->getNumberOfParameters())->toBe(2)
+        ->and($parameters[0]->getName())->toBe('userType')
+        ->and((string) $parameters[0]->getType())->toBe('string')
+        ->and($parameters[1]->getName())->toBe('userId')
+        ->and((string) $parameters[1]->getType())->toBe('string|int')
+        ->and((string) $method->getReturnType())->toBe(ForgottenUser::class);
 });
 
 it('validates its input', function (array $input, string $field): void {
