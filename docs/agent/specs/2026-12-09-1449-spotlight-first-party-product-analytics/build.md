@@ -419,3 +419,9 @@ OpenAPI and TypeScript client (criteria 34, 35). Tasks 8.1, 8.2 and 8.3 are done
 - Files outside the group's list: `workbench/app/Providers/WorkbenchServiceProvider.php`, as above. The task names "Keen's generator setup", and in Keen this provider holds the Scramble configuration.
 - The stamp replaces Keen's `bin/client-stamp.php` and `client/openapi.sha256`. It is a Node script inside `client/` (`scripts/stamp.mjs`), so it stays within the group's files. It hashes the generated and built files as well as `openapi.json`, so the Pest test checks the files against a fresh generation (criterion 35), not just the input it was made from.
 - The client's surface beyond what criterion 35 names is the build's choice, made from the closest existing surface (the `/track` route and its MCP tool), as D-027 does for the facade. That covers `configureTracking()`, `TrackingOptions`, `TrackResult` and `createSpotlightClient()`. `track(event, properties?, messageId?)` takes no client or URL, so it needs module-level options. "Errors don't throw into the caller" needs a result value instead of an exception. Listed here for the PR. Group 9's README documents them.
+
+## Group 8 (retry)
+
+- Found: a clean tree with group 8 committed in 8b87a19, tasks 8.1 to 8.3 ticked and its "## Group 8" section above. The build agent committed its work but did not return a result.
+- Ran in the worktree: `composer test` (PHPStan 0 errors, Pint clean, type coverage 100%, Pest 552 passed, 1581 assertions) and `ringside check` (passes). In `client/`: `npm ci`, `npm test` (Vitest 16 passed), `npm run typecheck` and `npm run build`. All pass, and the build leaves the committed `dist/` unchanged.
+- Changed: nothing in the group's code or tests. Deviations are as listed in "## Group 8".
