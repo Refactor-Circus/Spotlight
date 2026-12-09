@@ -73,3 +73,9 @@
 - Rationale: accepted recommendation.
 - Date: 2026-12-09
 - Raised by: spec review (testability)
+
+## D-023: Stretch has no release; how should Spotlight depend on it?
+- Choice: Tag Stretch v1.0.0 (its first release as refactor-circus/stretch, with branch alias dev-main => 1.x-dev) and require `refactor-circus/stretch ^1.0`. Supersedes the `^2.1` in criterion 1, which was a spec error (Keystone's tags were misread as Stretch's).
+- Rationale: user chose the recommended option and asked for the Stretch release to be made.
+- Date: 2026-12-09
+- Raised by: build (group 1 implementer)

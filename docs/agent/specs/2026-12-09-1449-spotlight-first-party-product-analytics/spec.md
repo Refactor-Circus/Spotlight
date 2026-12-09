@@ -17,7 +17,7 @@ Each criterion names how it is proved (see "Testing" under Design). "Test" means
    - `laravel/framework` and `laravel/passport` at the same constraints as Keen (`^13.35`, `^13.12`)
    - `refactor-circus/keystone`, constrained to the release that ships `Trackable` and never `dev-main`
    - `refactor-circus/impex` `^2.1` (D-015)
-   - `refactor-circus/stretch` `^2.1` (D-012)
+   - `refactor-circus/stretch` `^1.0` (D-012, D-023)
 
    It suggests nothing. A `ComposerTest` (as in Keen) asserts these requires and the Keystone constraint. `composer test` passes, including lint, PHPStan and an `ArchTest.php` with the shared preset.
 2. `config/spotlight.php` has a banner per section:
