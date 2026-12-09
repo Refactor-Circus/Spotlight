@@ -171,3 +171,10 @@ Destinations, formatters and transports (criteria 19, 21, 22, 23, 24, 25, 26).
 - Found: no index lock, no merge or rebase, a clean tree. The group was already committed in 88a6c9c with tasks 3.1 to 3.6 ticked and its "## Group 3" section above; the build agent ended after committing but before returning its result.
 - Committed: nothing new in the group's paths. `composer test:unit` passes on the current branch (310 tests, 773 assertions, group 4 included), so the committed work stands as is.
 - Left: nothing for group 3.
+
+## Group 4 (retry)
+
+- Found: a clean tree with group 4 committed in d085635, tasks 4.1 to 4.4 ticked and its "## Group 4" section above.
+- Checked the committed tests against criteria 19 and 21 to 26. They cover: channels `spotlight.{name}` with their transport and `body_policy`; secrets only in `credentials` and absent from `describe()`; the host `impex.channels` entry left alone; a stored channel overriding; the EventFilter table (`*`, exact, `Prefix*`, non-match); Segment `/v1/batch` with basic auth, the 500 KB split, the 32 KB skip-and-report and failed receipts for 400/429/500/503; the Stretch bulk body with `_id` = uuid; the log channel; one ledger row per page on each transport; the write key and URL userinfo kept out of ledger rows and reported exceptions; `extend()` with a custom formatter; and an unknown driver that throws only on `resolve()`.
+- Run: `composer test` in the worktree. PHPStan 0 errors, Pint clean, type coverage 100%, Pest 310 passed (773 assertions).
+- Changed: nothing in the group's code or tests. Deviations are as listed in "## Group 4".
