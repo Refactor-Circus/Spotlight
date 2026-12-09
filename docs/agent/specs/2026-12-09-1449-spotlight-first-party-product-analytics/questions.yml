@@ -1,1 +1,9 @@
-[]
+- id: Q-001
+  question: "What should Spotlight::destinations() (criterion 36) return?"
+  options:
+    - "The DestinationRegistry singleton (destinations(): DestinationRegistry), like Impex::flows()/channels()"
+    - "The configured destination names (list<string>)"
+    - "A read model per destination (name, driver, filter, cursor, behind, last run)"
+  recommendation: "The DestinationRegistry singleton (destinations(): DestinationRegistry), like Impex::flows()/channels()"
+  evidence: "spec.md criterion 36 names destinations() without a signature; Impex's entry point returns its registries"
+  source: build
