@@ -10,8 +10,8 @@ use RefactorCircus\Spotlight\Domains\Destination\Exceptions\PageNotSentException
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
 use RefactorCircus\Spotlight\Domains\Destination\Support\PageQuery;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
-use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Reentrancy;
 use RefactorCircus\Spotlight\Exceptions\UnknownDestinationException;
+use RefactorCircus\Spotlight\Support\Reentrancy;
 
 /**
  * Sends one page of a delivery run: the batch item's action.

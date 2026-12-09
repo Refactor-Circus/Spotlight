@@ -8,6 +8,7 @@ use RefactorCircus\Impex\Domains\Channel\Models\ChannelModel;
 use RefactorCircus\Impex\Domains\Channel\Services\TransportManager;
 use RefactorCircus\Impex\Domains\Message\Enums\Direction;
 use RefactorCircus\Impex\Facades\Impex;
+use RefactorCircus\Spotlight\Domains\Destination\Contracts\DestinationsContract;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
 use RefactorCircus\Spotlight\Domains\Destination\Transports\ElasticsearchTransport;
 use RefactorCircus\Spotlight\Domains\Destination\Transports\LogTransport;
@@ -154,4 +155,10 @@ it('lists the configured destinations with their filter, schedule and page size'
 
 it('is one registry for the process', function (): void {
     expect(app(DestinationRegistry::class))->toBe(app(DestinationRegistry::class));
+});
+
+it('serves the destinations contract another domain depends on from the same registry', function (): void {
+    expect(app(DestinationsContract::class))->toBe(app(DestinationRegistry::class))
+        ->and(app(DestinationsContract::class)->names())->toBe(['segment', 'search', 'audit'])
+        ->and(app(DestinationsContract::class)->channel('search'))->toBe('spotlight.search');
 });

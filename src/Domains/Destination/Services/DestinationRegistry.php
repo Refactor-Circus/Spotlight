@@ -7,6 +7,7 @@ namespace RefactorCircus\Spotlight\Domains\Destination\Services;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Container\Container;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination;
+use RefactorCircus\Spotlight\Domains\Destination\Contracts\DestinationsContract;
 use RefactorCircus\Spotlight\Domains\Destination\Formatters\ElasticsearchFormatter;
 use RefactorCircus\Spotlight\Domains\Destination\Formatters\LogFormatter;
 use RefactorCircus\Spotlight\Domains\Destination\Formatters\SegmentFormatter;
@@ -36,7 +37,7 @@ use RefactorCircus\Spotlight\Exceptions\UnknownDestinationException;
  * destinations. Bound as a singleton: extend() registrations last for the
  * process.
  */
-final class DestinationRegistry
+final class DestinationRegistry implements DestinationsContract
 {
     /**
      * The prefix of every destination's Impex channel name.

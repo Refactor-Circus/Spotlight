@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
-namespace RefactorCircus\Spotlight\Domains\TrackedEvent\Support;
+namespace RefactorCircus\Spotlight\Support;
 
 /**
  * Whether Spotlight is recording or delivering right now, so nothing it
  * does there is captured again: a listener on its record events, or a
  * custom transport or formatter that dispatches a `Trackable` event or
  * calls `Spotlight::track()`, cannot loop.
+ *
+ * Package-wide: the TrackedEvent domain raises it to record and reads it to
+ * capture, the Destination domain raises it to deliver.
  *
  * Bound as a singleton: it is the one flag for the process. `during()`
  * clears it in a `finally`, so work that throws never leaves capture off.

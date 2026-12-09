@@ -8,7 +8,6 @@ use Illuminate\Contracts\Events\Dispatcher;
 use RefactorCircus\Keystone\Support\ServiceProvider;
 use RefactorCircus\Spotlight\Contracts\Trackable;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Services\EventCapture;
-use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Reentrancy;
 
 /**
  * The TrackedEvent domain: capturing events as they are dispatched,
@@ -16,12 +15,6 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Reentrancy;
  */
 final class TrackedEventServiceProvider extends ServiceProvider
 {
-    public function register(): void
-    {
-        // One flag for the process: recording and delivery raise it.
-        $this->app->singletonIf(Reentrancy::class);
-    }
-
     public function boot(): void
     {
         $this->listen($this->app->make(Dispatcher::class));

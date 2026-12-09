@@ -525,3 +525,30 @@ Rework 1: configurable secret keys for custom drivers (D-028).
   - `composer test:unit`: 701 passed (2041 assertions)
   - `composer analyse`: 0 errors
   - `composer lint:check`: passes
+
+## Review fixes (round 1, standards, after group 10)
+
+- **Domains keep out of each other's Services and Support (architecture/dependencies).**
+  - `Reentrancy` moved from `Domains/TrackedEvent/Support/` to the top-level `src/Support/Reentrancy.php` (`RefactorCircus\Spotlight\Support\Reentrancy`). Both domains use it: TrackedEvent records and captures with it, Destination delivers with it. Its singleton binding moved from `TrackedEventServiceProvider::register()`, which is now gone, to `SpotlightServiceProvider::register()`, the provider for package-wide services (architecture/container-bindings).
+  - `ForgetUserAction` now depends on a new `Domains/Destination/Contracts/DestinationsContract` instead of `Services\DestinationRegistry`. The contract has `names()`, `resolve()` and `channel()`, the three calls forgetting needs. `DestinationRegistry` implements it, and `DestinationServiceProvider::register()` aliases the contract to the registry singleton, so both resolve to one instance. The contract is marked `@internal`: it is not a host extension point. `Spotlight::destinations()` still returns `DestinationRegistry` (D-025).
+  - Tests: `ArchTest` adds one rule per domain. For each domain under `src/Domains`, its namespace may not use the other domains' `Services` or `Support`. Both rules failed before the move. `Destinations/ChannelsTest` checks that the contract resolves to the registry singleton and answers `names()` and `channel()`.
+- **DestinationResource placement (http/resources).** Moved to `Domains/Destination/Http/Resources/DestinationResource.php`, because it serializes `DestinationProgress`, a Data object with no model behind it. Its imports are updated in the controller, `IndexDestinationRequest`, `ListDestinationsMcpRequest`, `ListSpotlightDestinationsTool` and the workbench's Scramble provider. Scramble names the component by class basename, so `openapi.json` and the generated client are unchanged, and `OpenApiTest` passes as before. Test: a new `ArchTest` rule requires every class in a domain's `Resources/` to carry an `@mixin` naming a `*Model`. It failed before the move.
+- **/track authorization (http/authorization, http/request-persist).** Recorded in `docs/agent/standards-feedback.md`; the code is unchanged. `StoreTrackedEventRequest`, and `TrackEventMcpRequest` likewise, gate on the `client.guards` sign-in, the `client.events` allowlist in the rules, and the size and rate limits. They use no policy because the event is always the caller's own (criterion 31, D-021, D-011).
+- Files outside the findings' list:
+  - `src/SpotlightServiceProvider.php`
+  - `src/Domains/TrackedEvent/TrackedEventServiceProvider.php`
+  - `src/Domains/TrackedEvent/Actions/RecordTrackedEventAction.php`
+  - `src/Domains/TrackedEvent/Services/EventCapture.php`
+  - `src/Domains/Destination/DestinationServiceProvider.php`
+  - `src/Domains/Destination/Services/DestinationRegistry.php`
+  - `src/Domains/Destination/Contracts/DestinationsContract.php` (new)
+  - the four Destination HTTP and MCP files that import the resource
+  - `workbench/app/Providers/WorkbenchServiceProvider.php`
+  - `tests/ArchTest.php`
+  - `tests/Feature/Destinations/ChannelsTest.php`
+  - `tests/Feature/Capture/ReentrancyTest.php` and `tests/Feature/Delivery/DeliverFlowTest.php` (imports only)
+- Left alone: the open question on `context.session_id`.
+- **Ran:**
+  - `composer test:unit`: 705 passed (2053 assertions)
+  - `composer analyse`: 0 errors
+  - `composer lint`: Pint fixed import order only

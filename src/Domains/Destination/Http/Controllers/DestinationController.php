@@ -7,7 +7,7 @@ namespace RefactorCircus\Spotlight\Domains\Destination\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use RefactorCircus\Spotlight\Domains\Destination\Http\Requests\IndexDestinationRequest;
-use RefactorCircus\Spotlight\Domains\Destination\Resources\DestinationResource;
+use RefactorCircus\Spotlight\Domains\Destination\Http\Resources\DestinationResource;
 
 /**
  * The `@response` type names the payload the request's `persist()` builds,

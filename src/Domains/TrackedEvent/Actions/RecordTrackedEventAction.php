@@ -9,7 +9,7 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\RecordTrackedEventData;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordingActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
-use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Reentrancy;
+use RefactorCircus\Spotlight\Support\Reentrancy;
 use RefactorCircus\Spotlight\Support\Tables;
 
 /**

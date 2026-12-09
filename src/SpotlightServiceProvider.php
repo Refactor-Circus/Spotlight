@@ -17,6 +17,7 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Policies\TrackedEventPolicy;
 use RefactorCircus\Spotlight\Http\Middleware\CorrelateRequest;
 use RefactorCircus\Spotlight\Mcp\SpotlightServer;
 use RefactorCircus\Spotlight\Support\Correlation;
+use RefactorCircus\Spotlight\Support\Reentrancy;
 
 final class SpotlightServiceProvider extends PackageServiceProvider
 {
@@ -48,6 +49,9 @@ final class SpotlightServiceProvider extends PackageServiceProvider
 
         // One correlation id per request or queued job.
         $this->app->scoped(Correlation::class);
+
+        // One flag for the process: recording and delivery raise it.
+        $this->app->singleton(Reentrancy::class);
 
         $this->app->register(DomainServiceProvider::class);
     }

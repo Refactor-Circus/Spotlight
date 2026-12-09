@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordingActionEvent;
-use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Reentrancy;
 use RefactorCircus\Spotlight\Facades\Spotlight;
+use RefactorCircus\Spotlight\Support\Reentrancy;
 use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
 use RefactorCircus\Spotlight\Tests\Fixtures\Shop\Events\ProductViewedEvent;
 

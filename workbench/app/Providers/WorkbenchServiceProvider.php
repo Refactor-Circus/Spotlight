@@ -10,7 +10,7 @@ use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\ServiceProvider;
 use RefactorCircus\Keystone\Http\Resources\JsonResource;
 use RefactorCircus\Keystone\Mcp\Tool;
-use RefactorCircus\Spotlight\Domains\Destination\Resources\DestinationResource;
+use RefactorCircus\Spotlight\Domains\Destination\Http\Resources\DestinationResource;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Http\Requests\StoreTrackedEventRequest;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Http\Resources\ForgottenUserResource;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Mcp\Tools\TrackSpotlightEventTool;

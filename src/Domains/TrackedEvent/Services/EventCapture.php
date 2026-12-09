@@ -24,9 +24,9 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Jobs\RecordTrackedEventJob;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\IpHash;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Redactor;
-use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Reentrancy;
 use RefactorCircus\Spotlight\Spotlight;
 use RefactorCircus\Spotlight\Support\Correlation;
+use RefactorCircus\Spotlight\Support\Reentrancy;
 use RefactorCircus\Spotlight\Testing\SpotlightFake;
 use Throwable;
 

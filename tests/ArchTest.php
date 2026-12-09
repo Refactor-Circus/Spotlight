@@ -159,6 +159,29 @@ arch('every model has a policy in spotlight.policies')
     ))
     ->toBeEmpty();
 
+/*
+ * A domain may use another's Contracts, Data and models, never its Services
+ * or Support (architecture/dependencies); what several domains share lives
+ * at the top level.
+ */
+foreach (array_map(basename(...), (array) glob(SPOTLIGHT_DOMAINS.'/*', GLOB_ONLYDIR)) as $spotlightDomain) {
+    $spotlightOthers = array_values(array_diff(array_map(basename(...), (array) glob(SPOTLIGHT_DOMAINS.'/*', GLOB_ONLYDIR)), [$spotlightDomain]));
+
+    arch("the {$spotlightDomain} domain keeps out of the other domains' Services and Support")
+        ->expect('RefactorCircus\\Spotlight\\Domains\\'.$spotlightDomain)
+        ->not->toUse([
+            ...array_map(fn (string $other): string => 'RefactorCircus\\Spotlight\\Domains\\'.$other.'\\Services', $spotlightOthers),
+            ...array_map(fn (string $other): string => 'RefactorCircus\\Spotlight\\Domains\\'.$other.'\\Support', $spotlightOthers),
+        ]);
+}
+
+arch('resources beside the models serialize a model; any other payload is in Http/Resources')
+    ->expect(fn (): array => array_values(array_filter(
+        Arch::domainClasses('RefactorCircus\\Spotlight', SPOTLIGHT_DOMAINS, 'Resources'),
+        fn (string $resource): bool => preg_match('/@mixin\s+\S*Model\s/', (string) (new ReflectionClass($resource))->getDocComment()) !== 1,
+    )))
+    ->toBeEmpty();
+
 arch('tables are named through Tables, never as literals')
     ->expect(fn (): array => Arch::literalTableNames(
         [...array_values(array_filter(

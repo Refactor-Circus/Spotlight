@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace RefactorCircus\Spotlight\Domains\Destination\Resources;
+namespace RefactorCircus\Spotlight\Domains\Destination\Http\Resources;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request;

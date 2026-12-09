@@ -10,6 +10,7 @@ use RefactorCircus\Impex\Domains\Channel\Contracts\Transport;
 use RefactorCircus\Impex\Domains\Channel\Services\TransportManager;
 use RefactorCircus\Impex\Domains\Flow\Services\FlowRegistry;
 use RefactorCircus\Keystone\Support\ServiceProvider;
+use RefactorCircus\Spotlight\Domains\Destination\Contracts\DestinationsContract;
 use RefactorCircus\Spotlight\Domains\Destination\Flows\DeliverFlow;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DeliverySchedule;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
@@ -40,6 +41,9 @@ final class DestinationServiceProvider extends ServiceProvider
         // Config-level state: the drivers extend() registers last for the
         // process, even when the domain boots again.
         $this->app->singletonIf(DestinationRegistry::class);
+
+        // What other domains depend on: the same registry, never a second one.
+        $this->app->alias(DestinationRegistry::class, DestinationsContract::class);
     }
 
     public function boot(): void

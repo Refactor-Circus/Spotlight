@@ -7,8 +7,8 @@ namespace RefactorCircus\Spotlight\Domains\TrackedEvent\Actions;
 use RefactorCircus\Impex\Domains\Channel\Services\ChannelRegistry;
 use RefactorCircus\Impex\Domains\Channel\Services\TransportManager;
 use RefactorCircus\Keystone\Actions\Action;
+use RefactorCircus\Spotlight\Domains\Destination\Contracts\DestinationsContract;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\ForgetsUsers;
-use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgetUserData;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgottenUser;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgettingActionEvent;
@@ -47,7 +47,7 @@ final class ForgetUserAction extends Action
     public const int CHUNK = 1000;
 
     public function __construct(
-        private readonly DestinationRegistry $destinations,
+        private readonly DestinationsContract $destinations,
         private readonly ChannelRegistry $channels,
         private readonly TransportManager $transports,
     ) {}

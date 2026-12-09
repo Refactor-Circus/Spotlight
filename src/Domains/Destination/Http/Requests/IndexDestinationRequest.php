@@ -6,8 +6,8 @@ namespace RefactorCircus\Spotlight\Domains\Destination\Http\Requests;
 
 use Illuminate\Http\JsonResponse;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\ListDestinationsAction;
+use RefactorCircus\Spotlight\Domains\Destination\Http\Resources\DestinationResource;
 use RefactorCircus\Spotlight\Domains\Destination\Models\DestinationCursorModel;
-use RefactorCircus\Spotlight\Domains\Destination\Resources\DestinationResource;
 use RefactorCircus\Spotlight\Http\Requests\Request;
 
 /**

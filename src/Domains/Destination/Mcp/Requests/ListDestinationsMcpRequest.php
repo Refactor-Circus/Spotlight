@@ -6,8 +6,8 @@ namespace RefactorCircus\Spotlight\Domains\Destination\Mcp\Requests;
 
 use Laravel\Mcp\ResponseFactory;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\ListDestinationsAction;
+use RefactorCircus\Spotlight\Domains\Destination\Http\Resources\DestinationResource;
 use RefactorCircus\Spotlight\Domains\Destination\Models\DestinationCursorModel;
-use RefactorCircus\Spotlight\Domains\Destination\Resources\DestinationResource;
 use RefactorCircus\Spotlight\Mcp\Requests\Request;
 
 /**
