@@ -165,3 +165,9 @@ Destinations, formatters and transports (criteria 19, 21, 22, 23, 24, 25, 26).
 - A destination with no `events` key receives every event (`*`); `events: []` receives none. The config banner (group 2's file) does not state this default yet; group 9's README should.
 - With `user_key` set, a user who no longer exists (or whose attribute is empty) is sent with the stored key as `userId`.
 - Impex's factories are `autoload-dev` in Impex, so they are not loadable here. Tests make stored channels and runs with the models directly.
+
+## Group 3 (salvaged)
+
+- Found: no index lock, no merge or rebase, a clean tree. The group was already committed in 88a6c9c with tasks 3.1 to 3.6 ticked and its "## Group 3" section above; the build agent ended after committing but before returning its result.
+- Committed: nothing new in the group's paths. `composer test:unit` passes on the current branch (310 tests, 773 assertions, group 4 included), so the committed work stands as is.
+- Left: nothing for group 3.
