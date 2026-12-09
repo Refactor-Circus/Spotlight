@@ -68,9 +68,9 @@ depends on: 5
 files: src/Domains/Destination/Actions/ReplayDestinationAction.php, src/Domains/Destination/Data/ReplayDestinationData.php, src/Domains/Destination/Events/DestinationReplay*ActionEvent.php, src/Domains/Destination/Console/ReplayCommand.php, src/Domains/TrackedEvent/Actions/PruneTrackedEventsAction.php, src/Domains/TrackedEvent/Events/TrackedEventsPrun*ActionEvent.php, src/Domains/TrackedEvent/Actions/ForgetUserAction.php, src/Domains/TrackedEvent/Data/ForgetUserData.php, src/Domains/TrackedEvent/Events/UserForg*ActionEvent.php, src/Console/PruneCommand.php, src/Console/ForgetCommand.php, src/Domains/Destination/Transports/SegmentTransport.php, src/Domains/Destination/Transports/ElasticsearchTransport.php, src/SpotlightServiceProvider.php, src/Spotlight.php, src/Facades/Spotlight.php, tests/Feature/Commands/**, tests/Feature/ForgetUserActionTest.php, tests/Feature/AuditInterfacesTest.php
 criteria: 17, 28, 29, 30
 
-- [ ] 6.1 Write tests: replay prints the run id, filters by since/until/event/user, refuses an unknown destination before any run, reads in bounded chunks, never moves the live cursor; prune chunks on occurred_at, null retention is a no-op, model:prune parity, undelivered rows pruned; forget deletes the user's rows in chunks, Stretch deleteByQuery on userId, Segment regulations request only with regulations_token + workspace, output lists unsupported destinations; forget/replay/prune action events do NOT implement UnauditedActionEvent (criterion 17).
-- [ ] 6.2 Implement ReplayDestinationAction and ReplayCommand.
-- [ ] 6.3 Implement PruneTrackedEventsAction and PruneCommand (pruneAll()).
+- [x] 6.1 Write tests: replay prints the run id, filters by since/until/event/user, refuses an unknown destination before any run, reads in bounded chunks, never moves the live cursor; prune chunks on occurred_at, null retention is a no-op, model:prune parity, undelivered rows pruned; forget deletes the user's rows in chunks, Stretch deleteByQuery on userId, Segment regulations request only with regulations_token + workspace, output lists unsupported destinations; forget/replay/prune action events do NOT implement UnauditedActionEvent (criterion 17).
+- [x] 6.2 Implement ReplayDestinationAction and ReplayCommand.
+- [x] 6.3 Implement PruneTrackedEventsAction and PruneCommand (pruneAll()).
 - [ ] 6.4 Implement ForgetUserAction, ForgetsUsers on the Segment and Elasticsearch transports (through Impex so calls are in the ledger), ForgetCommand and Spotlight::forget().
 - [ ] 6.5 Run vendor/bin/pest; all green.
 

@@ -7,6 +7,9 @@ namespace RefactorCircus\Spotlight;
 use Illuminate\Routing\Router;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
+use RefactorCircus\Spotlight\Console\ForgetCommand;
+use RefactorCircus\Spotlight\Console\PruneCommand;
+use RefactorCircus\Spotlight\Domains\Destination\Console\ReplayCommand;
 use RefactorCircus\Spotlight\Domains\DomainServiceProvider;
 use RefactorCircus\Spotlight\Http\Middleware\CorrelateRequest;
 use RefactorCircus\Spotlight\Mcp\SpotlightServer;
@@ -54,5 +57,11 @@ final class SpotlightServiceProvider extends PackageServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], ['spotlight', 'spotlight-migrations']);
+
+        $this->commands([
+            ForgetCommand::class,
+            PruneCommand::class,
+            ReplayCommand::class,
+        ]);
     }
 }

@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace RefactorCircus\Spotlight\Domains\Destination\Transports;
 
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use RefactorCircus\Impex\Domains\Channel\Contracts\Transport;
 use RefactorCircus\Impex\Domains\Channel\Data\ChannelConfig;
@@ -13,6 +16,7 @@ use RefactorCircus\Impex\Domains\Channel\Data\OutboundMessage;
 use RefactorCircus\Impex\Domains\Channel\Data\Receipt;
 use RefactorCircus\Impex\Domains\Message\Enums\Direction;
 use RefactorCircus\Impex\Domains\Message\Services\MessageRecorder;
+use RefactorCircus\Spotlight\Domains\Destination\Contracts\ForgetsUsers;
 use RefactorCircus\Spotlight\Domains\Destination\Formatters\SegmentFormatter;
 use RefactorCircus\Spotlight\Domains\Destination\Support\SecretScrubber;
 use stdClass;
@@ -29,16 +33,106 @@ use Throwable;
  * Impex retries the page. The page is recorded once in Impex's ledger,
  * whatever the number of requests, and neither the write key nor the
  * Authorization header is ever recorded.
+ *
+ * It can also forget a user (D-017), through Segment's Public API, when the
+ * destination has a `regulations_token` and a `workspace`.
  */
-final class SegmentTransport implements Transport
+final class SegmentTransport implements ForgetsUsers, Transport
 {
     public const string ENDPOINT = 'https://api.segment.io/v1/batch';
+
+    /**
+     * The Public API's endpoint for regulations of the token's workspace.
+     */
+    public const string REGULATIONS_ENDPOINT = 'https://api.segmentapis.com/regulations';
+
+    /**
+     * Stop collecting the user's data and delete what Segment holds.
+     */
+    public const string REGULATION = 'SUPPRESS_WITH_DELETE';
 
     public function __construct(
         private readonly Http $http,
         private readonly MessageRecorder $recorder,
         private readonly Config $config,
     ) {}
+
+    /**
+     * Whether the channel can ask Segment to forget users: it needs a
+     * Public API `regulations_token` credential and the `workspace` option.
+     */
+    public function canForget(ChannelConfig $channel): bool
+    {
+        return $this->secret($channel, 'regulations_token') !== null && $this->workspace($channel) !== null;
+    }
+
+    /**
+     * Ask Segment to suppress and delete the user: a `SUPPRESS_WITH_DELETE`
+     * regulation, POSTed to the Public API with the `regulations_token`.
+     *
+     * The user is named by every userId the formatter may have sent them
+     * under: their `user_key` attribute, when the destination sets one and
+     * the user still exists, and their stored key. The request is recorded
+     * in Impex's ledger on the channel, without the token. Any answer
+     * outside 2xx is a failed receipt with its status code.
+     */
+    public function forget(ChannelConfig $channel, string $userType, string $userKey, array $links = []): Receipt
+    {
+        $token = $this->secret($channel, 'regulations_token');
+        $body = $this->encode([
+            'regulationType' => self::REGULATION,
+            'subjectType' => 'USER_ID',
+            'subjectIds' => $this->subjectIds($channel, $userType, $userKey),
+        ]);
+        $startedAt = microtime(true);
+        $status = null;
+        $error = null;
+        $response = null;
+
+        try {
+            if ($token === null || $this->workspace($channel) === null) {
+                $error = ['message' => sprintf('The channel [%s] cannot forget users. Set regulations_token and workspace on the destination.', $channel->name)];
+            } else {
+                $answer = $this->withTimeouts($this->http->withToken($token))
+                    ->withBody($body, 'application/json')
+                    ->post(self::REGULATIONS_ENDPOINT);
+                $status = $answer->status();
+                $response = $this->preview($answer);
+
+                if (! $answer->successful()) {
+                    $error = ['message' => sprintf('Segment answered %d.', $status), 'response' => $response];
+                }
+            }
+        } catch (Throwable $e) {
+            $error = ['message' => $e->getMessage(), 'class' => $e::class];
+        }
+
+        $secrets = $token === null ? [] : [$token];
+        $error = SecretScrubber::error($error, $secrets);
+
+        $recorded = $this->recorder->record(
+            direction: Direction::Outbound,
+            channel: $channel->name,
+            transport: 'segment',
+            endpoint: self::REGULATIONS_ENDPOINT,
+            body: $body,
+            method: 'POST',
+            statusCode: $status,
+            runId: $links['run_id'] ?? null,
+            stepId: $links['step_id'] ?? null,
+            durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+            error: $error,
+        );
+
+        return new Receipt(
+            successful: $error === null,
+            messageId: (string) $recorded->getKey(),
+            statusCode: $status,
+            durationMs: $recorded->duration_ms,
+            error: $error,
+            response: $response === null ? null : SecretScrubber::scrub($response, $secrets),
+        );
+    }
 
     public function send(ChannelConfig $channel, OutboundMessage $message): Receipt
     {
@@ -160,16 +254,23 @@ final class SegmentTransport implements Transport
 
     private function post(string $url, string $writeKey, string $body): Response
     {
+        return $this->withTimeouts($this->http->withBasicAuth($writeKey, ''))
+            ->withBody($body, 'application/json')
+            ->post($url);
+    }
+
+    /**
+     * A JSON request with Impex's outbound timeouts.
+     */
+    private function withTimeouts(PendingRequest $request): PendingRequest
+    {
         $timeout = $this->config->get('impex.outbound.timeout', 10);
         $connectTimeout = $this->config->get('impex.outbound.connect_timeout', 10);
 
-        return $this->http
-            ->withBasicAuth($writeKey, '')
+        return $request
             ->acceptJson()
             ->timeout(is_numeric($timeout) ? (int) $timeout : 10)
-            ->connectTimeout(is_numeric($connectTimeout) ? (int) $connectTimeout : 10)
-            ->withBody($body, 'application/json')
-            ->post($url);
+            ->connectTimeout(is_numeric($connectTimeout) ? (int) $connectTimeout : 10);
     }
 
     private function secret(ChannelConfig $channel, string $key): ?string
@@ -177,6 +278,37 @@ final class SegmentTransport implements Transport
         $value = $channel->credentials[$key] ?? null;
 
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private function workspace(ChannelConfig $channel): ?string
+    {
+        $workspace = $channel->option('workspace');
+
+        return is_string($workspace) && $workspace !== '' ? $workspace : null;
+    }
+
+    /**
+     * Every userId the user may have been sent to Segment under: the
+     * `user_key` attribute of the user, while they exist, and the stored
+     * key, as SegmentFormatter falls back to it.
+     *
+     * @return list<string>
+     */
+    private function subjectIds(ChannelConfig $channel, string $userType, string $userKey): array
+    {
+        $attribute = $channel->option('user_key');
+
+        if (! is_string($attribute) || $attribute === '') {
+            return [$userKey];
+        }
+
+        $class = Relation::getMorphedModel($userType) ?? $userType;
+        $user = is_a($class, Model::class, true) ? $class::query()->find($userKey) : null;
+        $value = $user instanceof Model ? $user->getAttribute($attribute) : null;
+
+        return is_scalar($value) && (string) $value !== '' && (string) $value !== $userKey
+            ? [(string) $value, $userKey]
+            : [$userKey];
     }
 
     private function preview(Response $response): ?string

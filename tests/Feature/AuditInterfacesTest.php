@@ -3,8 +3,14 @@
 declare(strict_types=1);
 
 use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
+use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayedActionEvent;
+use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayingActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventsPrunedActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventsPruningActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgettingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgottenActionEvent;
 
 /*
  * Keen auditing (criterion 17, D-019): the high-volume record and track
@@ -44,6 +50,13 @@ function spotlightAuditExpectations(): array
     return [
         TrackedEventRecordingActionEvent::class => true,
         TrackedEventRecordedActionEvent::class => true,
+        // Administrative: Keen audits them.
+        UserForgettingActionEvent::class => false,
+        UserForgottenActionEvent::class => false,
+        DestinationReplayingActionEvent::class => false,
+        DestinationReplayedActionEvent::class => false,
+        TrackedEventsPruningActionEvent::class => false,
+        TrackedEventsPrunedActionEvent::class => false,
     ];
 }
 

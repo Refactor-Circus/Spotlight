@@ -230,3 +230,56 @@ Finishes task 5.3 with `Spotlight::destinations()`, per D-025.
 ### Deviations
 
 - None. Group 9's reflection test (criterion 36) still covers the whole facade docblock; this group checks only its own two lines.
+
+## Group 6
+
+Replay, prune and forget (criteria 17, 28, 29, 30). Tasks 6.1, 6.2 and 6.3 are done. Task 6.4 is done except `Spotlight::forget()`, which waits on a decision: the spec names the method (criterion 36) but not its signature or return type, as with `destinations()` before D-025. Task 6.5 waits on 6.4; the suite is green for what is built.
+
+### Files
+
+- `src/Domains/Destination/Data/ReplayDestinationData.php`: `destination`, plus optional `since`/`until` (dates; `until` after or equal `since`), `event` (a pattern) and `user` (a key). `window()` gives the flow's replay filter: only the filters given, moments as ISO-8601 strings.
+- `src/Domains/Destination/Actions/ReplayDestinationAction.php`: `handle(ReplayDestinationData, RunTrigger = Code): RunModel`. It resolves the destination first, so an unknown one or a bad driver throws `UnknownDestinationException` before any run. Then it calls `Impex::run('spotlight-deliver', [$name, $window], $trigger)`. Group 5's flow already reads the window from 0, filters pages with `PageQuery`, and never moves the cursor on a replay.
+- `src/Domains/Destination/Events/DestinationReplayingActionEvent.php` (the data) and `DestinationReplayedActionEvent.php` (the data and the run). Both are audited.
+- `src/Domains/Destination/Console/ReplayCommand.php`: `spotlight:replay {destination} {--since=} {--until=} {--event=} {--user=}`. It builds the data with `from()`, starts the run with `RunTrigger::Command`, and prints `Started replay run [id] for destination [name].` On a validation error, a `SpotlightException` or a paused flow it prints the error and exits with a failure.
+- `src/Domains/TrackedEvent/Actions/PruneTrackedEventsAction.php`: `handle(): int`. It returns 0 with no query when `retention_days` is null. Otherwise it calls `(new TrackedEventModel)->pruneAll()`, the `model:prune` path, which deletes 1000 rows at a time on `occurred_at`.
+- `src/Domains/TrackedEvent/Events/TrackedEventsPruningActionEvent.php` (`retentionDays`) and `TrackedEventsPrunedActionEvent.php` (`deleted`, `retentionDays`). Both are audited.
+- `src/Console/PruneCommand.php`: `spotlight:prune`. It prints `Pruned N tracked events older than D days.` or `Retention is off (spotlight.retention_days is null); nothing pruned.`
+- `src/Domains/TrackedEvent/Data/ForgetUserData.php`: `userType`, `userId` (keys `user_type`, `user_id`, as in criterion 32's body).
+- `src/Domains/TrackedEvent/Actions/ForgetUserAction.php`: `handle(ForgetUserData): ForgottenUser`. It works in this order:
+  1. It resolves every destination, so a bad driver throws before anything is deleted.
+  2. It deletes the user's rows 1000 at a time, each chunk in its own `Tables::db()->transaction()`.
+  3. For each destination, it reads the channel through Impex's `ChannelRegistry`, so a stored channel wins, and gets the transport from Impex's `TransportManager`. A transport that implements `ForgetsUsers` and passes `canForget()` is asked to `forget()`, which records the request in Impex's ledger. The outcome is `forgotten`, or `failed` for a failed receipt, a thrown exception (reported) or a paused or transport-less channel. Every other destination is `not supported`.
+- `src/Domains/TrackedEvent/Events/UserForgettingActionEvent.php` (the data) and `UserForgottenActionEvent.php` (the result). Both are audited.
+- `src/Domains/Destination/Transports/SegmentTransport.php`: now `ForgetsUsers`.
+  - `canForget()` needs the `regulations_token` credential and the `workspace` option.
+  - `forget()` POSTs `{"regulationType": "SUPPRESS_WITH_DELETE", "subjectType": "USER_ID", "subjectIds": [...]}` to `https://api.segmentapis.com/regulations` with the token as a bearer token. The subject ids are the user's `user_key` attribute (when that option is set and the user still exists) and the stored key, the ids the formatter may have sent.
+  - It records one ledger row, with the token scrubbed from the error and response. A non-2xx answer is a failed receipt with its status code.
+  - The timeout setup is shared with `send()` through `withTimeouts()`.
+- `src/Domains/Destination/Transports/ElasticsearchTransport.php`: now `ForgetsUsers`.
+  - `canForget()` needs the `index` option.
+  - `forget()` makes one Stretch `deleteByQuery(['index', 'conflicts' => 'proceed', 'body' => ['query' => bool should term userId | term userId.keyword]])` call, so it matches both a keyword mapping and dynamic text+keyword mapping.
+  - It records a ledger row at `elasticsearch://{connection}/{index}/_delete_by_query`. Shard `failures` or a thrown exception give a failed receipt.
+- `src/Console/ForgetCommand.php`: `spotlight:forget {user} {--type=}`. `--type` defaults to the morph class of the `auth.providers.users.model` model. It prints `Deleted N tracked events of [type:key].` and one line per destination with its outcome (`forgotten`, `failed`, `not supported`). It exits with a failure when any destination failed, or on a validation error or `SpotlightException`.
+- `src/SpotlightServiceProvider.php`: registers the three commands, in console only.
+- Tests:
+  - `tests/Feature/Commands/ReplayTest.php`: the action (a run that sends; the since/until/event/user filter dataset; the cursor never moves; an unknown destination or bad driver is refused with no run; validation; bounded chunks with `batch_size` 2 over 5 events under `DB::listen()`, where every select on the table has a `limit` or is the `max()` claim; the event pair, and no finished event on refusal) and the command (`expectsOutputToContain` with the run id, which is pinned with `Str::createUlidsUsingSequence`; options passed through; refusal; an invalid option).
+  - `tests/Feature/Commands/PruneTest.php`: retention; null retention issues no delete; 2500 rows give at least three `delete … occurred_at … limit 1000` statements; undelivered rows are pruned; `model:prune` gives the same result; the event pair; the command's output.
+  - `tests/Feature/ForgetUserActionTest.php`: only that user's rows (same key with another type kept); 2100 rows deleted in chunks; the Stretch `deleteByQuery` call on `userId` with its ledger row; Elasticsearch failures; the Segment regulations request with `Http::assertSent` (bearer token, body) and the token absent from the ledger and reported exceptions; `user_key` subject ids; non-2xx is failed; log, Segment without a token and Segment without a workspace are not supported and send nothing; config order; a bad driver deletes nothing; the event pair; validation.
+  - `tests/Feature/Commands/ForgetTest.php`: the command's output names the unsupported destination; the default `--type`; failure exit; a bad driver.
+  - `tests/Feature/AuditInterfacesTest.php`: the six new action events, each expected not to be `UnauditedActionEvent`.
+
+### Tests
+
+- The new tests failed before the code existed (missing classes and commands).
+- `composer test:unit`: 426 passed (1175 assertions). `composer analyse`: 0 errors. `composer test:types`: 100%. `composer lint:check`: passes.
+
+### Deviations
+
+- Files outside the group's list:
+  - `src/Domains/TrackedEvent/Data/ForgottenUser.php`: the action's result. It has `userType`, `userId`, `deleted` and `destinations` (name => outcome) as `public private(set)` properties, plus `failed()`/`unsupported()` and the three outcome constants. Group 7's route and MCP tool and `Spotlight::forget()` will return it. Pending the decision below, it is an internal shape.
+  - `docs/agent/standards-feedback.md`: an `actions/actions-events` row, because `pruneAll()` deletes outside a `Tables::db()` transaction (each 1000-row statement commits alone). Criterion 29 requires that path.
+  - `tests/Feature/Commands/ForgetTest.php` sits beside the other command tests. testing/test-layers names `tests/Feature/Console/`, but the group's file list names `tests/Feature/Commands/**`.
+- `ReplayDestinationAction` and the commands do not wrap Impex's writes in a Spotlight transaction. `Impex::run()` owns its run row and queues the first drive, and on the `sync` queue a wrapping transaction would hold the whole replay.
+- Segment's `workspace` option only gates `canForget()`, as criterion 30 asks. The Public API's `/regulations` endpoint works on the token's own workspace, so the workspace is not sent.
+- The Elasticsearch forget query matches on `userId` only, as criterion 30 says, not on `userType`. Two user types with the same key would both be removed there, which errs toward erasure.
+- `Spotlight::forget()` and its facade `@method` line are not added (see the decision).
