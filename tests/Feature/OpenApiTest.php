@@ -195,9 +195,28 @@ function spotlightOperations(): array
     return $operations;
 }
 
+/**
+ * The document with each line of its strings left-trimmed: Scramble's lowest
+ * supported release keeps the indent of a wrapped docblock line, which the
+ * committed document (exported with the newest) does not.
+ *
+ * @param  array<array-key, mixed>  $document
+ * @return array<array-key, mixed>
+ */
+function spotlightWithoutLineIndents(array $document): array
+{
+    array_walk_recursive($document, function (mixed &$value): void {
+        if (is_string($value)) {
+            $value = (string) preg_replace('/^[ \t]+/m', '', $value);
+        }
+    });
+
+    return $document;
+}
+
 it('matches the committed openapi.json when exported again', function (): void {
-    expect(spotlightDecodedOpenApi(spotlightExportedOpenApi()))
-        ->toBe(spotlightDecodedOpenApi(), SPOTLIGHT_OPENAPI_REGENERATE);
+    expect(spotlightWithoutLineIndents(spotlightDecodedOpenApi(spotlightExportedOpenApi())))
+        ->toBe(spotlightWithoutLineIndents(spotlightDecodedOpenApi()), SPOTLIGHT_OPENAPI_REGENERATE);
 });
 
 it('exports byte-identical documents twice in a row', function (): void {

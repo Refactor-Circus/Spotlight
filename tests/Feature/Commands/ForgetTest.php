@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use RefactorCircus\Spotlight\Domains\Destination\Transports\SegmentTransport;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
@@ -24,13 +25,19 @@ it('forgets the user and lists each destination, naming the unsupported ones', f
     $this->artisan('spotlight:forget', ['user' => '7', '--type' => 'admin'])
         ->expectsOutputToContain('Deleted 2 tracked events')
         ->expectsOutputToContain('search')
-        ->expectsOutputToContain('forgotten')
         ->expectsOutputToContain('logs')
-        ->expectsOutputToContain('not supported')
         ->assertSuccessful()
         ->run();
 
     expect(TrackedEventModel::query()->pluck('uuid')->all())->toBe([$kept->uuid]);
+
+    // Each destination's answer shares its name's line, and Laravel 13's
+    // lowest release matches an output line once, so check the pairs whole.
+    Artisan::call('spotlight:forget', ['user' => '7', '--type' => 'admin']);
+
+    expect(Artisan::output())
+        ->toMatch('/search\b.*\bforgotten/')
+        ->toMatch('/logs\b.*\bnot supported/');
 });
 
 it('takes the user type from the default auth provider\'s model when --type is left out', function (): void {

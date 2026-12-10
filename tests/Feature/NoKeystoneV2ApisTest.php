@@ -58,7 +58,7 @@ function spotlightKeystoneV2ScannedFiles(): array
         /** @var SplFileInfo $file */
         foreach ($iterator as $file) {
             if ($file->isFile() && $file->getRealPath() !== __FILE__) {
-                $files[] = substr($file->getPathname(), strlen($root) + 1);
+                $files[] = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($root) + 1));
             }
         }
     }
