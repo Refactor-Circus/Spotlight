@@ -223,7 +223,7 @@ it('ignores the time, user, context and id a client sends', function (): void {
     expect($row->occurred_at->equalTo(Carbon::now()))->toBeTrue()
         ->and($row->user_id)->toBe((string) $user->getKey())
         ->and($row->context['source'])->toBe('client')
-        ->and($row->context['surface'])->toBe('http')
+        ->and($row->context['surface'])->toBe('api')
         ->and($row->context)->not->toHaveKey('forged')
         ->and($row->uuid)->not->toBe('forged-id')
         ->and(Str::isUuid($row->uuid))->toBeTrue();
