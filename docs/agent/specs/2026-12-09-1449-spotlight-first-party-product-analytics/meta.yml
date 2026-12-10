@@ -21,9 +21,5 @@ runs:
   - { workflow: ring-master-factory, run_id: wf_9a9f0f46-89b, result: needs-decision, round: 1, date: 2026-12-09 }
   - { workflow: ring-master-factory, run_id: wf_fb462d28-c00, result: needs-decision, round: 1, date: 2026-12-09 }
   - { workflow: ring-master-factory, run_id: wf_f37d32d6-e17, result: approved, round: 1, date: 2026-12-09 }
+  - { workflow: ring-master-factory, run_id: wf_7216877b-6bf, result: approved, round: 1, date: 2026-12-09 }
 pr: https://github.com/Refactor-Circus/Spotlight/pull/2
-  - workflow: ring-master-factory
-    run_id: wf_7216877b-6bf
-    result: approved
-    round: 1
-    date: 2026-12-09
