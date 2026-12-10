@@ -1,6 +1,8 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.2...HEAD)
+## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.3...HEAD)
+
+## [v3.0.3](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.2...v3.0.3) - 2026-12-10
 
 ### Changed
 
