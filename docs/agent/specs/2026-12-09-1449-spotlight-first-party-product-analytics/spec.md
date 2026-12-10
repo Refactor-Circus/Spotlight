@@ -367,3 +367,10 @@ Spotlight builds against tagged Keystone `^2.1`. Packages that tag their events 
 ## Addendum (2026-12-09)
 
 - D-029: criterion 8's `session_id` is an HMAC of the session id keyed by the app key (same keying as the hashed ip), never the raw id. Rotating `APP_KEY` changes every later session hash.
+
+## Addendum 2026-12-09: build on the v3 suite (D-031 to D-034)
+
+39. `composer.json` requires keystone, impex and keen `^3.0` (stretch unchanged); nothing in `src/`, `tests/`, `config/`, docs or the Boost skill names `RefactorCircus\Keystone\Contracts\UnauditedActionEvent` or any other API Keystone 3 removed.
+40. The base TestCase loads Keen; auditing is off where query counts matter; no runtime guards around Keen.
+41. `Keen::authorizeHistory('spotlight', …)` is registered in boot() with `spotlight.audit.view`; tests cover guest 401, 403 without the ability, 200 with it, and the record/class-string subject checks through Keen's `GET {prefix}/history`.
+42. Route and tool tests follow D-034; `composer test` passes against Keystone, Keen and Impex 3.

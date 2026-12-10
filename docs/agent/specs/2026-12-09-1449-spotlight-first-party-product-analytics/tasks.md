@@ -124,3 +124,12 @@ criteria: 8, 38
 - [x] 11.1 Write tests: with a session, `context.session_id` equals `hash_hmac('sha256', <session id>, <app key>)` and never the raw id; the same session gives the same value across events; no session, no key (D-029).
 - [x] 11.2 Hash the session id in EventCapture with the same keyed HMAC helper as the ip; document it (and the APP_KEY rotation note) in README and the Boost skill.
 - [x] 11.3 Run vendor/bin/pest; all green.
+
+## Group 12: Rework 3: build on Keystone 3, Keen 3 and Impex 3
+depends on: 11
+files: composer.json, composer.local.json, testbench.yaml, src/, tests/, config/spotlight.php, README.md, CHANGELOG.md, UPGRADE.md, resources/boost/skills/spotlight/SKILL.md, workbench/, openapi.json, client/
+criteria: 39, 40, 41, 42
+
+- [ ] 12.1 Write tests: AuditInterfacesTest imports Keen's `UnauditedActionEvent`; history permission tests (D-033); a scan that no removed Keystone API name remains (D-031).
+- [ ] 12.2 Move the constraints and imports to v3 (D-031), load Keen in the base TestCase (D-032), register the history rule and the `spotlight.audit.view` ability (D-033), fix route/tool tests per D-034; regenerate openapi/client if a stale-file test asks; update README, CHANGELOG, the Boost skill.
+- [ ] 12.3 Run vendor/bin/pest; all green.

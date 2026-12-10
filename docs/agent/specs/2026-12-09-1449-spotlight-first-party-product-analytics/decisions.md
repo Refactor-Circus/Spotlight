@@ -121,3 +121,27 @@
 - Rationale: user chose the recommended option; a raw session id is credential-adjacent and would be copied into Segment and Elasticsearch.
 - Date: 2026-12-09
 - Raised by: review round 1 (security)
+
+## D-031: Move Spotlight onto the v3 suite before release?
+- Choice: Yes. Require `refactor-circus/keystone ^3.0`, `refactor-circus/impex ^3.0` and `refactor-circus/keen ^3.0`; the `UnauditedActionEvent` imports move from `RefactorCircus\Keystone\Contracts` to `RefactorCircus\Keen\Audit\Contracts` (Keen v3's namespace; check Keen's UPGRADE.md for the exact name). Follow Keystone's UPGRADE.md for anything else that applies.
+- Rationale: user: "get all packages up to v3"; Keystone 3 no longer has the audit contracts.
+- Date: 2026-12-09
+- Raised by: suite v3 migration
+
+## D-032: How do Spotlight's tests run with Keen required?
+- Choice: The base TestCase loads Keen's provider (and migrations); auditing is off where query counts matter. No runtime guards (`app->bound()`, NullAuditTrail).
+- Rationale: suite rule decided by the user for every v3 migration.
+- Date: 2026-12-09
+- Raised by: suite v3 migration
+
+## D-033: Who may read Spotlight's history, which Keen now serves at `spotlight.history.index`?
+- Choice: Spotlight registers its own rule with `Keen::authorizeHistory('spotlight', …)` in boot(): guests refused; whole history needs `spotlight.audit.view` (defined like Spotlight's other abilities); one record's history needs its `view` policy, a class-string `viewAny`.
+- Rationale: user: "every package should have its own permissions".
+- Date: 2026-12-09
+- Raised by: suite v3 migration
+
+## D-034: Route tests and declared-tool counts under Keen
+- Choice: Tests decide a route is Spotlight's by its controller namespace (`RefactorCircus\Spotlight\`), never by the `spotlight.` name prefix; no hard-coded counts of `SpotlightServer::TOOLS` that only guard emptiness.
+- Rationale: suite rule (Atrium D-004, Impex D-003): Keen hooks `{key}.history.index` and its tool into every package.
+- Date: 2026-12-09
+- Raised by: suite v3 migration
