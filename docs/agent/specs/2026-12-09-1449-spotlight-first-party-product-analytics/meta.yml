@@ -1,6 +1,6 @@
 id: 2026-12-09-1449-spotlight-first-party-product-analytics
 title: 'Spotlight: first-party product analytics package'
-status: building
+status: in-review
 created: '2026-12-09 14:49'
 ticket: { provider: github, key: "#1", url: https://github.com/Refactor-Circus/Spotlight/issues/1 }
 former_ticket: { provider: file, key: T-001, url: ../docs/agent/tickets/T-001.md }   # workspace file ticket before the repo existed
@@ -22,3 +22,8 @@ runs:
   - { workflow: ring-master-factory, run_id: wf_fb462d28-c00, result: needs-decision, round: 1, date: 2026-12-09 }
   - { workflow: ring-master-factory, run_id: wf_f37d32d6-e17, result: approved, round: 1, date: 2026-12-09 }
 pr: https://github.com/Refactor-Circus/Spotlight/pull/2
+  - workflow: ring-master-factory
+    run_id: wf_7216877b-6bf
+    result: approved
+    round: 1
+    date: 2026-12-09
