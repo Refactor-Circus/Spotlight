@@ -1,7 +1,14 @@
 laravel: '@testbench'
 
 providers:
-  # - Workbench\App\Providers\WorkbenchServiceProvider
+  # Listed explicitly: a Pest run rewrites Testbench's package manifest without
+  # the root package, and the workbench would then boot without Spotlight.
+  - RefactorCircus\Impex\ImpexServiceProvider
+  # Keen (required) audits the administrative actions and serves the history;
+  # like Impex, it loads its own migrations.
+  - RefactorCircus\Keen\KeenServiceProvider
+  - RefactorCircus\Spotlight\SpotlightServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
 
 migrations:
   - workbench/database/migrations

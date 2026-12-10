@@ -1,0 +1,645 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "Spotlight",
+        "version": "3.0.0",
+        "description": "The JSON API of Spotlight, the first-party product analytics of the Refactor Circus suite: track events from a client, read tracked events and destinations, and forget a user."
+    },
+    "servers": [
+        {
+            "url": "http://localhost/api/spotlight"
+        }
+    ],
+    "paths": {
+        "/destinations": {
+            "get": {
+                "operationId": "spotlight.destinations.index",
+                "description": "In config order. Never shows a destination's keys or other settings.",
+                "summary": "List the destinations and how far each has been delivered",
+                "tags": [
+                    "Destination"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `DestinationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/DestinationResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/track": {
+            "post": {
+                "operationId": "spotlight.track.store",
+                "description": "The event must be on `spotlight.client.events`. Send a `message_id`\nuuid, made once per event, so a retry stores nothing new.",
+                "summary": "Track an event for the signed-in user, from a client",
+                "tags": [
+                    "TrackedEvent"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreTrackedEventRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "`TrackedEventResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TrackedEventResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/events": {
+            "get": {
+                "operationId": "spotlight.events.index",
+                "summary": "List tracked events, newest first, a cursor page at a time",
+                "tags": [
+                    "TrackedEvent"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 191
+                        }
+                    },
+                    {
+                        "name": "event",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 191
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `TrackedEventResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/TrackedEventResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the next set of items."
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the previous set of items."
+                                                }
+                                            },
+                                            "required": [
+                                                "path",
+                                                "per_page",
+                                                "next_cursor",
+                                                "prev_cursor"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/events/{event}": {
+            "get": {
+                "operationId": "spotlight.events.show",
+                "summary": "Show one tracked event by its id (uuid)",
+                "tags": [
+                    "TrackedEvent"
+                ],
+                "parameters": [
+                    {
+                        "name": "event",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TrackedEventResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TrackedEventResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/users/forget": {
+            "post": {
+                "operationId": "spotlight.users.forget",
+                "description": "The user is named by the morph type and key their events store, so it\nworks after the user is gone.",
+                "summary": "Forget a user: delete their tracked events and ask each destination to forget them",
+                "tags": [
+                    "User"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ForgetUserRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ForgottenUserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ForgottenUserResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "DestinationResource": {
+                "properties": {
+                    "name": {
+                        "description": "The destination's name in spotlight.destinations.",
+                        "type": "string"
+                    },
+                    "driver": {
+                        "description": "segment, elasticsearch, log, or a custom driver.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "events": {
+                        "description": "Which events it receives: *, exact names or Prefix*.",
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "cursor": {
+                        "description": "The position delivered up to.",
+                        "type": "integer"
+                    },
+                    "behind": {
+                        "description": "How many settled events are past the cursor.",
+                        "type": "integer"
+                    },
+                    "last_run": {
+                        "description": "The last scheduled delivery run; null before the first.",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "status": {
+                                "description": "The Impex run status: pending, running, waiting, completed, failed, ...",
+                                "type": "string"
+                            },
+                            "finished_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "required": [
+                            "id",
+                            "status",
+                            "finished_at"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "name",
+                    "driver",
+                    "events",
+                    "cursor",
+                    "behind",
+                    "last_run"
+                ],
+                "title": "DestinationResource"
+            },
+            "ForgetUserRequest": {
+                "type": "object",
+                "description": "`POST /users/forget` (`{user_type, user_id}`): deletes the user's\ntracked events and asks each destination to forget them, as\n`spotlight:forget` does. Needs `spotlight.users.forget`.",
+                "properties": {
+                    "user_type": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "user_id": {
+                        "type": "string",
+                        "maxLength": 191
+                    }
+                },
+                "required": [
+                    "user_type",
+                    "user_id"
+                ],
+                "title": "ForgetUserRequest"
+            },
+            "ForgottenUserResource": {
+                "properties": {
+                    "user_type": {
+                        "type": "string"
+                    },
+                    "user_id": {
+                        "type": "string"
+                    },
+                    "deleted": {
+                        "description": "How many tracked events were deleted.",
+                        "type": "integer"
+                    },
+                    "destinations": {
+                        "description": "Each destination's answer, by name: forgotten, failed or not supported.",
+                        "type": "object"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "user_type",
+                    "user_id",
+                    "deleted",
+                    "destinations"
+                ],
+                "title": "ForgottenUserResource"
+            },
+            "StoreTrackedEventRequest": {
+                "description": "`POST /track`: a signed-in user of one of `spotlight.client.guards`\ntracks an event on `spotlight.client.events`. No permission is asked:\nthe allowlist is the gate, and the event is always the caller's own.\n\nBefore validation, a body over `client.max_bytes` gets a 413 and a user\nover `client.rate_limit` a 429 with `Retry-After`. Answers 202 with the\nevent, whose `id` is the client's `message_id` when it sent one.",
+                "properties": {
+                    "event": {
+                        "description": "The event name; must be on spotlight.client.events.",
+                        "type": "string"
+                    },
+                    "properties": {
+                        "description": "The event's properties, as named values. Keys that name a secret are dropped.",
+                        "type": "object"
+                    },
+                    "message_id": {
+                        "description": "A uuid made once for this event and sent again on a retry, so it is stored once. It becomes the event id.",
+                        "type": "string"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "event"
+                ],
+                "title": "StoreTrackedEventRequest"
+            },
+            "TrackedEventResource": {
+                "properties": {
+                    "id": {
+                        "description": "The event's uuid: the client's message_id when it sent one.",
+                        "type": "string"
+                    },
+                    "event": {
+                        "description": "The event name, such as Order Completed.",
+                        "type": "string"
+                    },
+                    "properties": {
+                        "description": "The event's properties, redacted.",
+                        "type": "object"
+                    },
+                    "user": {
+                        "properties": {
+                            "type": {
+                                "description": "The user's morph type.",
+                                "type": "string"
+                            },
+                            "id": {
+                                "description": "The user's key.",
+                                "type": "string"
+                            }
+                        },
+                        "type": "object",
+                        "required": [
+                            "type",
+                            "id"
+                        ]
+                    },
+                    "context": {
+                        "description": "Where it came from: surface, correlation_id, session_id, user_agent, ip (hashed), package, source_event, and source = client for client events.",
+                        "type": "object"
+                    },
+                    "occurred_at": {
+                        "description": "When it happened, ISO-8601.",
+                        "type": "string"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "id",
+                    "event",
+                    "properties",
+                    "user",
+                    "context",
+                    "occurred_at"
+                ],
+                "title": "TrackedEventResource"
+            }
+        },
+        "responses": {
+            "AuthenticationException": {
+                "description": "Unauthenticated",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ValidationException": {
+                "description": "Validation error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Errors overview."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "A detailed description of each field that failed validation.",
+                                    "additionalProperties": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "AuthorizationException": {
+                "description": "Authorization error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

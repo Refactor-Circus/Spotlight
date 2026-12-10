@@ -1,0 +1,38 @@
+{
+  "name": "@refactor-circus/spotlight-client",
+  "version": "3.0.0",
+  "description": "Typed fetch client for Spotlight's JSON API, generated from openapi.json, with track() and the useTracking() composable.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Refactor-Circus/Spotlight.git",
+    "directory": "client"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "generate": "openapi-typescript ../openapi.json -o src/schema.d.ts --empty-objects-unknown && npm run build && node scripts/stamp.mjs",
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}
