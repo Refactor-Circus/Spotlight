@@ -1,8 +1,35 @@
 # Release Notes
 
-## [Unreleased](https://github.com/refactor-circus/spotlight/commits/main)
+## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.2...HEAD)
 
-To be released as v3.0.0: the first release of Spotlight, first-party product analytics for the Refactor Circus suite, versioned with the rest of the v3 suite (Keystone, Keen and Impex 3).
+### Changed
+
+- Require `laravel/mcp` `^1.3`, up from its earlier minimum: past both fixed advisories (the OAuth redirect, fixed in 1.0.1, and the client redirect SSRF, fixed in 1.2.1).
+
+### Fixed
+
+- Composer could not install any `laravel/mcp` release: Packagist lists `PKSA-88pq-9bwm-q4nh` with a version range that matches every release. `composer.json` now ignores that ID; the issue it describes was fixed in `laravel/mcp` 1.1.0 and 0.9.7.
+
+## [v3.0.2](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.1...v3.0.2) - 2026-12-10
+
+### Changed
+
+- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
+
+### Fixed
+
+- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
+- Tests: the recording Stretch client implements Stretch's new `esql()`, and the track test expects the `api` surface.
+
+## [v3.0.1](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.0...v3.0.1) - 2026-12-09
+
+### Changed
+
+- An event's `context.surface` follows Keystone 3.0.1's `Surface`: `api` for the JSON API with a Passport access token (was `http`), `web` from a browser signed in by Passport's cookie. Tests and CHANGELOG follow; requires `refactor-circus/keystone` `^3.0.1`.
+
+## [v3.0.0](https://github.com/Refactor-Circus/Spotlight/commits/v3.0.0) - 2026-12-09
+
+Released as v3.0.0: the first release of Spotlight, first-party product analytics for the Refactor Circus suite, versioned with the rest of the v3 suite (Keystone, Keen and Impex 3).
 
 ### Added
 
@@ -12,7 +39,7 @@ To be released as v3.0.0: the first release of Spotlight, first-party product an
 - Signed-in users only: an event with no user stores nothing.
 - Capture with no database work on the request, written by a queued `RecordTrackedEventJob` after any open transaction commits (or inline with `spotlight.queue.sync`), idempotent on the event's uuid. Failures are reported, never thrown to the host.
 - Key-based redaction on every path into storage, extended by `spotlight.redact`; a 64 KB `spotlight.limits.max_bytes` cap; an opt-in HMAC of the ip (`spotlight.context.hash_ip`).
-- Context on every event: surface (`web` from a browser Passport signed in with its cookie, `api` with an access token, as Keystone 3.0.1 names them), correlation id, session id, user agent, owning package and source event. The `spotlight.correlate` middleware sets and echoes `X-Correlation-Id`.
+- Context on every event: surface, correlation id, session id, user agent, owning package and source event. The `spotlight.correlate` middleware sets and echoes `X-Correlation-Id`.
 - Delivery through Impex: each of `spotlight.destinations` is an Impex outbound channel `spotlight.{name}`, drained on its own schedule by a `spotlight-deliver` run with a per-destination cursor, a settle window and Impex's ledger. Bundled `segment`, `elasticsearch` (through Stretch) and `log` drivers; custom ones with `Spotlight::extend()` and `Impex::transports()->extend()`. `Spotlight::destinations()` returns the destination registry.
 - `spotlight:replay`, `spotlight:prune` (with `spotlight.retention_days`, and `model:prune`) and `spotlight:forget`, which also asks Elasticsearch and Segment to forget the user; `Spotlight::forget()`.
 - The JSON API: `POST {prefix}/track` (allowlist, size and depth limits, per-user rate limit, `message_id` dedupe), `GET {prefix}/events`, `GET {prefix}/events/{event}`, `GET {prefix}/destinations` and `POST {prefix}/users/forget`, authorized by the `spotlight.events.view`, `spotlight.destinations.view` and `spotlight.users.forget` permissions, granted to no role by default.
