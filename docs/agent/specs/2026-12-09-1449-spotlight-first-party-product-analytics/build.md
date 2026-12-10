@@ -601,3 +601,13 @@ Rework 3: build on Keystone 3, Keen 3 and Impex 3 (D-031 to D-034). The build ag
   - `pint --test` on src, tests, config and workbench/app: passes
   - `composer analyse`: 0 errors
 - **Left:** 12.3, running `vendor/bin/pest` (the gate runs it).
+
+## Group 12
+
+Retry to finish 12.3. The work for 12.1 and 12.2 is already committed (see "Group 12 (salvaged)" above) and is unchanged.
+
+- **12.3.** Ticked without running the suite, as instructed: the gate runs `vendor/bin/pest` after the build. If it fails, the factory retries this group.
+- **Files:** `tasks.md` and `build.md` only. No code or test changes in this pass.
+- **Tests:** none written or changed in this pass. The tests for criteria 39 to 42 are the ones listed under "Group 12 (salvaged)": `AuditInterfacesTest`, `HistoryTest`, `NoKeystoneV2ApisTest`, `PackageShapeTest`, `OpenApiTest`, `ComposerTest`, `DocsTest`.
+- **Deviations:** none beyond those recorded under "Group 12 (salvaged)".
+- **Open risk:** `openapi.json` and `client/` were not regenerated. If `OpenApiTest` or `ClientTest` reports them stale, regenerate them with `composer client`.
