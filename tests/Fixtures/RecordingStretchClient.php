@@ -225,6 +225,11 @@ final class RecordingStretchClient implements ClientContract
         return $this->answer(__FUNCTION__, func_get_args());
     }
 
+    public function esql(string $query, array $options = [], ?int $timeoutMs = null): array
+    {
+        return $this->answer(__FUNCTION__, func_get_args());
+    }
+
     public function putIndexTemplate(string $name, array $body): array
     {
         return $this->answer(__FUNCTION__, func_get_args());
