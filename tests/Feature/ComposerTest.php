@@ -36,7 +36,7 @@ function workflowJob(string $job): string
 it('requires php, laravel and passport at keen\'s constraints, the v3 suite and stretch', function (): void {
     expect((array) composerManifest()['require'])->toEqual([
         'php' => '^8.5',
-        'laravel/framework' => '^13.35',
+        'laravel/framework' => '^13.46',
         'laravel/passport' => '^13.12',
         'refactor-circus/impex' => '^3.0',
         'refactor-circus/keen' => '^3.0',
