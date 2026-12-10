@@ -8,7 +8,7 @@
 
 ### Fixed
 
-- Composer could not install any `laravel/mcp` release: Packagist lists `PKSA-88pq-9bwm-q4nh` with a version range that matches every release. `composer.json` now ignores that ID; the issue it describes was fixed in `laravel/mcp` 1.1.0 and 0.9.7.
+- Composer no longer ignores `PKSA-4hy6-m98j-dz9f`, `PKSA-8qx3-n5y5-vvnd`, `PKSA-88pq-9bwm-q4nh`: Packagist has corrected those advisories' version ranges, so the ignore entries are no longer needed.
 
 ## [v3.0.2](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.1...v3.0.2) - 2026-12-10
 
