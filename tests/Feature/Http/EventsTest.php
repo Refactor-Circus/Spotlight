@@ -44,7 +44,7 @@ it('exposes the uuid as id and never the bigint id', function (): void {
     $event = TrackedEventModel::factory()->forUser($reader)->create([
         'event' => 'Order Completed',
         'properties' => ['total' => 10],
-        'context' => ['surface' => 'http', 'source' => 'client'],
+        'context' => ['surface' => 'api', 'source' => 'client'],
         'occurred_at' => '2026-12-09 12:00:00',
     ]);
 
@@ -57,7 +57,7 @@ it('exposes the uuid as id and never the bigint id', function (): void {
         'event' => 'Order Completed',
         'properties' => ['total' => 10],
         'user' => ['type' => $reader->getMorphClass(), 'id' => (string) $reader->getKey()],
-        'context' => ['surface' => 'http', 'source' => 'client'],
+        'context' => ['surface' => 'api', 'source' => 'client'],
         'occurred_at' => Carbon::parse('2026-12-09 12:00:00')->toIso8601String(),
     ]]);
 

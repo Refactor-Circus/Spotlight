@@ -28,7 +28,7 @@ function actionRecordData(User $user, string $uuid = '0193b5d4-0000-7000-8000-00
         properties: ['order_id' => 'ord_1', 'items' => [['sku' => 'A-1']]],
         userType: $user->getMorphClass(),
         userKey: (string) $user->getKey(),
-        context: ['surface' => 'http', 'correlation_id' => '0193b5d4-0000-7000-8000-0000000000c1'],
+        context: ['surface' => 'api', 'correlation_id' => '0193b5d4-0000-7000-8000-0000000000c1'],
         occurredAt: Carbon::parse('2026-12-09 14:49:00')->toImmutable(),
     );
 }
@@ -47,7 +47,7 @@ it('stores the data as one row and returns it', function (): void {
         ->and($rows[0]->uuid)->toBe('0193b5d4-0000-7000-8000-0000000000a1')
         ->and($rows[0]->event)->toBe('Order Completed')
         ->and($rows[0]->properties)->toBe(['order_id' => 'ord_1', 'items' => [['sku' => 'A-1']]])
-        ->and($rows[0]->context)->toBe(['surface' => 'http', 'correlation_id' => '0193b5d4-0000-7000-8000-0000000000c1'])
+        ->and($rows[0]->context)->toBe(['surface' => 'api', 'correlation_id' => '0193b5d4-0000-7000-8000-0000000000c1'])
         ->and($rows[0]->user?->is($user))->toBeTrue()
         ->and($rows[0]->occurred_at->toDateTimeString())->toBe('2026-12-09 14:49:00')
         ->and($rows[0]->created_at?->toDateTimeString())->toBe('2026-12-09 14:50:00');

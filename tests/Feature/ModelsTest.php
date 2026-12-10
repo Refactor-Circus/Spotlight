@@ -71,7 +71,7 @@ it('stores a tracked event for its user, with array properties and context', fun
     $event = TrackedEventModel::factory()->forUser($user)->create([
         'event' => 'Order Completed',
         'properties' => ['order_id' => 'A-1', 'total' => 42.5, 'items' => [['sku' => 'X']]],
-        'context' => ['surface' => 'http', 'source_event' => 'App\\Events\\OrderCompleted'],
+        'context' => ['surface' => 'api', 'source_event' => 'App\\Events\\OrderCompleted'],
         'occurred_at' => now()->subMinute(),
     ]);
 
@@ -83,7 +83,7 @@ it('stores a tracked event for its user, with array properties and context', fun
         ->and($stored->user_id)->toBe((string) $user->getKey())
         ->and($stored->user?->is($user))->toBeTrue()
         ->and($stored->properties)->toBe(['order_id' => 'A-1', 'total' => 42.5, 'items' => [['sku' => 'X']]])
-        ->and($stored->context)->toBe(['surface' => 'http', 'source_event' => 'App\\Events\\OrderCompleted'])
+        ->and($stored->context)->toBe(['surface' => 'api', 'source_event' => 'App\\Events\\OrderCompleted'])
         ->and($stored->occurred_at->toDateTimeString())->toBe('2026-12-10 09:29:00')
         ->and($stored->created_at?->toDateTimeString())->toBe('2026-12-10 09:30:00')
         ->and($stored->getAttributes())->not->toHaveKey('updated_at');

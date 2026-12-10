@@ -40,7 +40,7 @@ it('requires php, laravel and passport at keen\'s constraints, the v3 suite and 
         'laravel/passport' => '^13.12',
         'refactor-circus/impex' => '^3.0',
         'refactor-circus/keen' => '^3.0',
-        'refactor-circus/keystone' => '^3.0',
+        'refactor-circus/keystone' => '^3.0.1',
         'refactor-circus/stretch' => '^1.0',
     ]);
 });
@@ -48,7 +48,7 @@ it('requires php, laravel and passport at keen\'s constraints, the v3 suite and 
 it('pins keystone, keen and impex to their v3 releases, never a dev branch (D-031)', function (string $package): void {
     $constraint = (string) ((array) composerManifest()['require'])[$package];
 
-    expect($constraint)->toBe('^3.0')
+    expect($constraint)->toStartWith('^3.0')
         ->not->toContain('dev-');
 })->with(['refactor-circus/keystone', 'refactor-circus/keen', 'refactor-circus/impex']);
 
