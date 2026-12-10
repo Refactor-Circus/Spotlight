@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Spotlight",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "description": "The JSON API of Spotlight, the first-party product analytics of the Refactor Circus suite: track events from a client, read tracked events and destinations, and forget a user."
     },
     "servers": [

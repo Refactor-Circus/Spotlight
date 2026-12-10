@@ -16,7 +16,7 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Mcp\Tools\ShowSpotlightEventTo
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Mcp\Tools\TrackSpotlightEventTool;
 
 #[Name('Spotlight')]
-#[Version('1.0.0')]
+#[Version('3.0.0')]
 #[Instructions(
     'Read and record first-party product analytics: the events signed-in users trigger in this application, such as '.
     'Order Completed, with their properties and context. List and show tracked events, see how far each destination '.

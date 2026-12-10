@@ -70,7 +70,7 @@ class WorkbenchServiceProvider extends ServiceProvider
                 // Always generate: a cached document could be stale.
                 'scramble.cache.store' => null,
                 'scramble.ui.title' => 'Spotlight',
-                'scramble.info.version' => '1.0.0',
+                'scramble.info.version' => '3.0.0',
                 'scramble.info.description' => 'The JSON API of Spotlight, the first-party product analytics of the Refactor Circus suite: track events from a client, read tracked events and destinations, and forget a user.',
             ]);
         });

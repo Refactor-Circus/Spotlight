@@ -119,6 +119,9 @@
             "aliases": {
                 "Spotlight": "RefactorCircus\\Spotlight\\Facades\\Spotlight"
             }
+        },
+        "branch-alias": {
+            "dev-main": "3.0.x-dev"
         }
     },
     "config": {

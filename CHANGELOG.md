@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/refactor-circus/spotlight/commits/main)
 
-The first release of Spotlight, first-party product analytics for the Refactor Circus suite.
+To be released as v3.0.0: the first release of Spotlight, first-party product analytics for the Refactor Circus suite, versioned with the rest of the v3 suite (Keystone, Keen and Impex 3).
 
 ### Added
 

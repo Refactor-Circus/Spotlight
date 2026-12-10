@@ -379,7 +379,7 @@ Each request to a destination goes through Impex, so it is in the ledger. Forget
 `@refactor-circus/spotlight-client`, in `client/`, tracks events from a browser or a Nuxt app through `POST {prefix}/track`. It is not published to a registry: install it as a git dependency on the release tag, with pnpm's `path:` option:
 
 ```bash
-pnpm add "@refactor-circus/spotlight-client@github:Refactor-Circus/Spotlight#v1.0.0&path:/client"
+pnpm add "@refactor-circus/spotlight-client@github:Refactor-Circus/Spotlight#v3.0.0&path:/client"
 ```
 
 ```ts

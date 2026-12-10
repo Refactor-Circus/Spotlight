@@ -1,6 +1,6 @@
 {
   "name": "@refactor-circus/spotlight-client",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "description": "Typed fetch client for Spotlight's JSON API, generated from openapi.json, with track() and the useTracking() composable.",
   "license": "MIT",
   "repository": {

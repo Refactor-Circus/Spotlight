@@ -127,7 +127,7 @@ it('publishes the client as an esm package built into dist', function (): void {
     $manifest = spotlightClientManifest();
 
     expect($manifest['name'])->toBe('@refactor-circus/spotlight-client')
-        ->and($manifest['version'])->toBe('1.0.0')
+        ->and($manifest['version'])->toBe('3.0.0')
         ->and($manifest['type'])->toBe('module')
         ->and($manifest['types'])->toBe('./dist/index.d.ts')
         ->and($manifest['exports'])->toBe([

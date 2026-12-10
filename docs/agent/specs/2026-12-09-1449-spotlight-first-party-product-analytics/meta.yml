@@ -1,6 +1,7 @@
 id: 2026-12-09-1449-spotlight-first-party-product-analytics
 title: 'Spotlight: first-party product analytics package'
 status: in-review
+release: v3.0.0
 created: '2026-12-09 14:49'
 ticket: { provider: github, key: "#1", url: https://github.com/Refactor-Circus/Spotlight/issues/1 }
 former_ticket: { provider: file, key: T-001, url: ../docs/agent/tickets/T-001.md }   # workspace file ticket before the repo existed

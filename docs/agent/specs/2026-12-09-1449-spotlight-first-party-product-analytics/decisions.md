@@ -145,3 +145,9 @@
 - Rationale: suite rule (Atrium D-004, Impex D-003): Keen hooks `{key}.history.index` and its tool into every package.
 - Date: 2026-12-09
 - Raised by: suite v3 migration
+
+## D-035: Which version does Spotlight's first release carry?
+- Choice: v3.0.0, versioned with the v3 suite: branch alias `3.0.x-dev`, MCP server, OpenAPI `info.version` and client package `3.0.0`, CHANGELOG "To be released as v3.0.0".
+- Rationale: user: "make spotlight 3.0".
+- Date: 2026-12-09
+- Raised by: user

@@ -204,12 +204,12 @@ it('exports byte-identical documents twice in a row', function (): void {
     expect(spotlightExportedOpenApi())->toBe(spotlightExportedOpenApi());
 });
 
-it('describes Spotlight 1.0.0 as an OpenAPI 3.1 document', function (): void {
+it('describes Spotlight 3.0.0 as an OpenAPI 3.1 document', function (): void {
     $document = spotlightDecodedOpenApi();
     $info = (array) $document['info'];
 
     expect((string) $document['openapi'])->toStartWith('3.1')
-        ->and($info['version'])->toBe('1.0.0')
+        ->and($info['version'])->toBe('3.0.0')
         ->and((string) $info['title'])->toContain('Spotlight');
 });
 
