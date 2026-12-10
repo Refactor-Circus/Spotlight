@@ -15,7 +15,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | enabled: Spotlight records what signed-in users do: every event that
-    |          implements Keystone's `Trackable`, every event class mapped in
+    |          implements Spotlight's `Trackable`, every event class mapped in
     |          `events` below, `Spotlight::track()` and `POST /track`. Turn
     |          it off (SPOTLIGHT_ENABLED=false) to record nothing at all
     |          without uninstalling Spotlight; reading what is stored and
@@ -406,6 +406,10 @@ return [
     |   including the caller's own.
     | - `spotlight.destinations.view`: list destinations and their progress.
     | - `spotlight.users.forget`: forget a user.
+    | - `spotlight.audit.view`: read Spotlight's history (forget, replay and
+    |   prune), which Keen records and serves at `GET {prefix}/history` and
+    |   as the `list-spotlight-history-tool` MCP tool. A guest never may; one
+    |   record's history also opens to `view` on that record.
     |
     | policies: The policy the Gate uses for each Spotlight model. Point a
     |           model at a class of your own to change who may do what.

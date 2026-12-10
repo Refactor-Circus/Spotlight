@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Mcp\Server\Registrar;
+use RefactorCircus\Keen\KeenServiceProvider;
 use RefactorCircus\Keystone\Database\Tables as KeystoneTables;
 use RefactorCircus\Keystone\Exceptions\PackageException;
 use RefactorCircus\Keystone\Http\Requests\Request as KeystoneRequest;
@@ -44,6 +45,25 @@ it('registers with Keystone as the spotlight package', function (): void {
         ->and($package->namespace)->toBe('RefactorCircus\\Spotlight')
         ->and($package->server)->toBe(SpotlightServer::class)
         ->and($package->owns(TrackedEventModel::class))->toBeTrue();
+});
+
+it('runs with Keen loaded and never guards against Keen being absent (D-032)', function (): void {
+    $root = dirname(__DIR__, 2).'/src';
+    $guards = [];
+
+    /** @var SplFileInfo $file */
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
+        $source = (string) file_get_contents($file->getPathname());
+
+        foreach (['NullAuditTrail', 'bound(Keen', 'bound(\\RefactorCircus\\Keen', 'class_exists(Keen', "class_exists('RefactorCircus\\\\Keen"] as $guard) {
+            if (str_contains($source, $guard)) {
+                $guards[] = substr($file->getPathname(), strlen($root) + 1).': '.$guard;
+            }
+        }
+    }
+
+    expect(app()->getProviders(KeenServiceProvider::class))->not->toBeEmpty()
+        ->and($guards)->toBe([]);
 });
 
 it('registers the TrackedEvent and Destination providers through the domain provider', function (): void {

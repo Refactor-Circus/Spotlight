@@ -21,8 +21,8 @@ Use this skill when a Laravel application or package needs product analytics wit
 
 ### 1. Install and run the scheduler
 
-- `composer require refactor-circus/spotlight`; it requires Impex (delivery), Stretch (Elasticsearch) and Laravel Passport (`auth:api` on the JSON API).
-- `php artisan vendor:publish --tag="spotlight-config"`, `php artisan vendor:publish --tag="spotlight-migrations"` (or `--tag="spotlight"`), then `php artisan migrate`.
+- `composer require refactor-circus/spotlight`; it builds on Keystone, Keen and Impex 3 and requires Impex (delivery), Keen (audits replay, prune and forget, and serves the history), Stretch (Elasticsearch) and Laravel Passport (`auth:api` on the JSON API).
+- `php artisan vendor:publish --tag="spotlight-config"`, `php artisan vendor:publish --tag="spotlight-migrations"` (or `--tag="spotlight"`), then `php artisan migrate` (which also creates Keen's audit tables).
 - Run a queue worker and Laravel's scheduler (`php artisan schedule:run` every minute). Spotlight schedules one delivery entry per destination, and Impex schedules its sweep, `impex:tick`. Without the scheduler nothing is ever delivered.
 - Fresh installs deliver nowhere (`spotlight.destinations` is empty) and accept no client events (`spotlight.client.events` is empty).
 
@@ -51,7 +51,8 @@ Use this skill when a Laravel application or package needs product analytics wit
 ### 5. Expose and secure the API
 
 - `spotlight.routes` (prefix `api/spotlight`, middleware `['api', 'auth:api']`) serves `POST /track`, `GET /events`, `GET /events/{event}`, `GET /destinations` and `POST /users/forget`. `POST /track` authenticates with `spotlight.client.guards` and honours `spotlight.client` limits.
-- Grant `spotlight.events.view`, `spotlight.destinations.view` and `spotlight.users.forget` on purpose: no role has them by default. Keep `spotlight.authorization` enabled; swap policies in `spotlight.policies`.
+- Grant `spotlight.events.view`, `spotlight.destinations.view`, `spotlight.users.forget` and `spotlight.audit.view` on purpose: no role has them by default. Keep `spotlight.authorization` enabled; swap policies in `spotlight.policies`.
+- Keen serves Spotlight's history at `GET {prefix}/history` (`spotlight.history.index`) and as `list-spotlight-history-tool`. Spotlight's rule decides who reads it: never a guest, the whole history with `spotlight.audit.view`, one record's history with `view` on the record (`viewAny` on its class once it is gone). Keen audits only replay, prune and forget; the record and track action events implement Keen's `RefactorCircus\Keen\Contracts\UnauditedActionEvent`.
 - `spotlight.mcp` serves the MCP tools `list-spotlight-events-tool`, `show-spotlight-event-tool`, `list-spotlight-destinations-tool`, `track-spotlight-event-tool` and `forget-spotlight-user-tool`.
 - Front ends use `@refactor-circus/spotlight-client`: `track()` and the `useTracking()` composable.
 

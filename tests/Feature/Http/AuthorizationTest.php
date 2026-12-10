@@ -10,6 +10,7 @@ use RefactorCircus\Keystone\Testing\FakeRoles;
 use RefactorCircus\Spotlight\Domains\Destination\Policies\DestinationPolicy;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Policies\TrackedEventPolicy;
+use RefactorCircus\Spotlight\SpotlightServiceProvider;
 use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
 use Workbench\App\Models\User;
 
@@ -61,7 +62,7 @@ it('answers a user who holds only another Spotlight permission 403', function (s
     $user = Capture::user();
     $fake = FakePermissions::install();
 
-    foreach ([TrackedEventPolicy::VIEW, DestinationPolicy::VIEW, TrackedEventPolicy::FORGET] as $other) {
+    foreach ([TrackedEventPolicy::VIEW, DestinationPolicy::VIEW, TrackedEventPolicy::FORGET, SpotlightServiceProvider::AUDIT_VIEW] as $other) {
         if ($other !== $permission) {
             $fake->grant($user, $other);
         }
@@ -103,7 +104,8 @@ it('defines its permissions for role stores and grants none to any role by defau
         ARRAY_FILTER_USE_KEY,
     );
 
-    expect(array_keys($defined))->toBe([
+    expect(array_keys($defined))->toEqualCanonicalizing([
+        SpotlightServiceProvider::AUDIT_VIEW,
         DestinationPolicy::VIEW,
         TrackedEventPolicy::VIEW,
         TrackedEventPolicy::FORGET,

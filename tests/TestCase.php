@@ -12,6 +12,7 @@ use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Passport\PassportServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use RefactorCircus\Impex\ImpexServiceProvider;
+use RefactorCircus\Keen\KeenServiceProvider;
 use RefactorCircus\Spotlight\SpotlightServiceProvider;
 use RefactorCircus\Spotlight\Tests\Fixtures\RecordingStretchClient;
 use RefactorCircus\Stretch\Domains\Connection\Contracts\ClientContract;
@@ -31,7 +32,9 @@ abstract class TestCase extends Orchestra
 
     /**
      * Spotlight with Passport, whose `auth:api` guards its JSON API and
-     * `POST /track` by default, laravel/mcp, and Impex, which delivers.
+     * `POST /track` by default, laravel/mcp, Impex, which delivers, and
+     * Keen, which audits the administrative actions and serves the history
+     * (D-032).
      *
      * @return array<int, class-string>
      */
@@ -41,8 +44,24 @@ abstract class TestCase extends Orchestra
             PassportServiceProvider::class,
             McpServiceProvider::class,
             ImpexServiceProvider::class,
+            KeenServiceProvider::class,
             SpotlightServiceProvider::class,
         ];
+    }
+
+    /**
+     * Keep Keen from recording Spotlight's and Impex's actions, for a test
+     * that counts queries: its audit entries are queries of their own. Keen
+     * reads each package's `audit.enabled` on every action.
+     */
+    public function withoutAuditing(): static
+    {
+        $this->app?->make('config')->set([
+            'spotlight.audit.enabled' => false,
+            'impex.audit.enabled' => false,
+        ]);
+
+        return $this;
     }
 
     /**
@@ -106,6 +125,11 @@ abstract class TestCase extends Orchestra
         $impex = (string) (new ReflectionClass(ImpexServiceProvider::class))->getFileName();
 
         $this->loadMigrationsFrom(dirname($impex, 2).'/database/migrations');
+
+        // Keen's audit tables, which the administrative actions write to.
+        $keen = (string) (new ReflectionClass(KeenServiceProvider::class))->getFileName();
+
+        $this->loadMigrationsFrom(dirname($keen, 2).'/database/migrations');
         $this->loadMigrationsFrom(dirname(__DIR__).'/database/migrations');
     }
 

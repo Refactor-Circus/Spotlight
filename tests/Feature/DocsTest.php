@@ -174,6 +174,16 @@ it('documents the JSON API, its permissions and the MCP tools', function (): voi
         ->toContain('track-spotlight-event-tool');
 });
 
+it('documents the history Keen serves and who may read it (criterion 41)', function (): void {
+    expect(spotlightDoc('README.md'))
+        ->toContain('GET {prefix}/history')
+        ->toContain('spotlight.history.index')
+        ->toContain('spotlight.audit.view')
+        ->toContain('list-spotlight-history-tool')
+        ->toContain('Keen audits replay, prune and forget')
+        ->and(spotlightDoc('config/spotlight.php'))->toContain('spotlight.audit.view');
+});
+
 it('documents testing with the fake and each of its assertions', function (): void {
     expect(spotlightDoc('README.md'))
         ->toContain('## Testing')

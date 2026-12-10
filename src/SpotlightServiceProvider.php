@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Spotlight;
 
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Router;
+use RefactorCircus\Keen\Facades\Keen;
+use RefactorCircus\Keystone\Auth\Authorizer;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
@@ -22,9 +26,15 @@ use RefactorCircus\Spotlight\Support\Reentrancy;
 final class SpotlightServiceProvider extends PackageServiceProvider
 {
     /**
-     * The permissions Spotlight's bundled policies ask for, with what each
-     * allows. No default role is granted any: stored properties may hold
-     * personal data, so a host grants them on purpose.
+     * The permission that reads Spotlight's whole history (forget, replay
+     * and prune), which Keen serves at `GET {prefix}/history`.
+     */
+    public const string AUDIT_VIEW = 'spotlight.audit.view';
+
+    /**
+     * The permissions Spotlight's bundled policies and history rule ask for,
+     * with what each allows. No default role is granted any: stored
+     * properties may hold personal data, so a host grants them on purpose.
      *
      * @var array<string, string>
      */
@@ -32,6 +42,7 @@ final class SpotlightServiceProvider extends PackageServiceProvider
         TrackedEventPolicy::VIEW => 'List and show tracked events, of any user.',
         DestinationPolicy::VIEW => 'List the destinations and how far each has been delivered.',
         TrackedEventPolicy::FORGET => 'Forget a user: delete their tracked events and ask each destination to forget them.',
+        self::AUDIT_VIEW => 'Read Spotlight\'s history: who forgot users, replayed destinations and pruned events.',
     ];
 
     protected function definition(): Package
@@ -61,6 +72,10 @@ final class SpotlightServiceProvider extends PackageServiceProvider
         $this->app->make(Router::class)->aliasMiddleware('spotlight.correlate', CorrelateRequest::class);
 
         $this->defineAbilities($this->app->make(Abilities::class));
+
+        // Keen serves Spotlight's history; Spotlight decides who may read it.
+        Keen::authorizeHistory('spotlight', $this->mayReadHistory(...));
+
         $this->registerPolicies();
         $this->registerNotFoundResponses();
         $this->registerMcpServer();
@@ -97,5 +112,29 @@ final class SpotlightServiceProvider extends PackageServiceProvider
                 $abilities->define($ability, $description);
             }
         }
+    }
+
+    /**
+     * Who may read Spotlight's history, which Keen serves (`GET
+     * {prefix}/history`, `list-spotlight-history-tool`): never a guest; the
+     * whole history (a null subject) needs `spotlight.audit.view`; one
+     * record's history needs that or `view` on the record (`viewAny` on its
+     * class once the record is gone).
+     *
+     * @param  Model|class-string<Model>|null  $subject
+     */
+    private function mayReadHistory(?Authenticatable $user, Model|string|null $subject): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        $authorizer = Authorizer::for($this->package());
+
+        if ($authorizer->allows($user, self::AUDIT_VIEW)) {
+            return true;
+        }
+
+        return $subject !== null && $authorizer->can($user, $subject instanceof Model ? 'view' : 'viewAny', $subject);
     }
 }

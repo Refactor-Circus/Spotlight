@@ -6,8 +6,8 @@ namespace RefactorCircus\Spotlight\Domains\TrackedEvent\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
 use RefactorCircus\Keystone\Contracts\ActionStartingEvent;
-use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\TrackEventData;
 
 /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
+use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
 use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayedActionEvent;
 use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayingActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackedActionEvent;
@@ -15,8 +15,8 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgettingActionEve
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgottenActionEvent;
 
 /*
- * Keen auditing (criterion 17, D-019): the high-volume record and track
- * action events implement Keystone's `UnauditedActionEvent`, and the
+ * Keen auditing (criterion 17, D-019, D-031): the high-volume record and
+ * track action events implement Keen's `UnauditedActionEvent`, and the
  * administrative ones (forget, replay, prune) do not, so Keen audits them.
  * Every Spotlight `*ActionEvent` must be listed here with its expectation,
  * so a new one cannot slip through unconsidered.

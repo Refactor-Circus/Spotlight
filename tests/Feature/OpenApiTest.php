@@ -233,7 +233,19 @@ it('has exactly the operations of criteria 31 and 32', function (): void {
     ]);
 });
 
-it('has an operation for every route under the prefix', function (): void {
+/**
+ * Whether a route is Spotlight's own, by its controller's namespace: never
+ * by its `spotlight.` name or its path, since Keen serves
+ * `spotlight.history.index` under the same prefix (D-034).
+ */
+function isSpotlightRoute(LaravelRoute $route): bool
+{
+    $controller = $route->getControllerClass();
+
+    return is_string($controller) && str_starts_with($controller, 'RefactorCircus\\Spotlight\\');
+}
+
+it('has an operation for every Spotlight route', function (): void {
     $prefix = trim((string) config('spotlight.routes.prefix'), '/');
     $routes = [];
 
@@ -241,9 +253,11 @@ it('has an operation for every route under the prefix', function (): void {
     foreach (Route::getRoutes()->getRoutes() as $route) {
         $uri = trim($route->uri(), '/');
 
-        if (! str_starts_with($uri, $prefix.'/')) {
+        if (! isSpotlightRoute($route)) {
             continue;
         }
+
+        expect($uri)->toStartWith($prefix.'/');
 
         foreach (array_diff($route->methods(), ['HEAD']) as $method) {
             $routes[] = $method.' '.substr($uri, strlen($prefix));
@@ -253,6 +267,14 @@ it('has an operation for every route under the prefix', function (): void {
     sort($routes);
 
     expect($routes)->toBe(spotlightOperations());
+});
+
+it('leaves out the history route Keen serves under the prefix', function (): void {
+    $history = Route::getRoutes()->getByName('spotlight.history.index');
+
+    expect($history)->not->toBeNull()
+        ->and(isSpotlightRoute($history))->toBeFalse()
+        ->and(spotlightOperations())->not->toContain('GET /history');
 });
 
 it('answers each operation with its resource', function (string $method, string $path, string $status, string $schema): void {

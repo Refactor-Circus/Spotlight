@@ -35,7 +35,7 @@ You can install the package via Composer:
 composer require refactor-circus/spotlight
 ```
 
-Spotlight requires [Impex](https://github.com/Refactor-Circus/Impex), which delivers events, and [Laravel Passport](https://laravel.com/docs/passport), whose `auth:api` guard protects the JSON API by default. Install and migrate both if your application doesn't have them yet.
+Spotlight requires [Impex](https://github.com/Refactor-Circus/Impex), which delivers events, [Keen](https://github.com/Refactor-Circus/Keen), which audits Spotlight's administrative actions and serves its history, and [Laravel Passport](https://laravel.com/docs/passport), whose `auth:api` guard protects the JSON API by default. It builds on Keystone, Keen and Impex 3. Install and migrate them if your application doesn't have them yet; `php artisan migrate` also creates Keen's audit tables.
 
 Publish the config and the migrations, then migrate:
 
@@ -372,7 +372,7 @@ $forgotten->destinations;  // ['segment' => 'forgotten', 'audit-log' => 'not sup
 - Segment receives a `SUPPRESS_WITH_DELETE` regulation through its Public API, only when the destination has `regulations_token` and `workspace`. Segment knows a user by `userId` alone, with no user type: if two of your user types share a key (user 5 and admin 5), forgetting one forgets the other's data at Segment too, and `spotlight:forget` warns about it. A `user_key` that is unique across user types, such as an email, avoids this.
 - Every other destination is listed as "not supported".
 
-Each request to a destination goes through Impex, so it is in the ledger. Forgetting is also `POST {prefix}/users/forget` and the `forget-spotlight-user-tool` MCP tool. Replay, prune and forget are audited by Keen when it is installed; recording and tracking are not.
+Each request to a destination goes through Impex, so it is in the ledger. Forgetting is also `POST {prefix}/users/forget` and the `forget-spotlight-user-tool` MCP tool. Keen audits replay, prune and forget; recording and tracking are never audited, since one would fire for every event. Read the entries in Spotlight's history (see [JSON API and MCP](#json-api-and-mcp)). To keep Spotlight out of Keen's log altogether, add `spotlight` to `keen.ignore`.
 
 ## The client helper
 
@@ -439,14 +439,16 @@ Under `spotlight.routes.prefix` (`api/spotlight`), behind `spotlight.routes.midd
 | `GET {prefix}/events/{event}` | `spotlight.events.show` | `spotlight.events.view` |
 | `GET {prefix}/destinations` | `spotlight.destinations.index` | `spotlight.destinations.view` |
 | `POST {prefix}/users/forget` | `spotlight.users.forget` | `spotlight.users.forget` |
+| `GET {prefix}/history` | `spotlight.history.index` | `spotlight.audit.view` |
 
 - `POST {prefix}/track` takes `{event, properties, message_id?}` and answers 202 with the stored event. Guests get 401, a name not in `spotlight.client.events` 422, properties over the count or depth limits 422, a body over `spotlight.client.max_bytes` 413, and a user over the rate limit 429 with `Retry-After`. A repeated `message_id` from the same user stores nothing new. `occurred_at`, `user_id`, `context` and `id` from the client are ignored.
 - `GET {prefix}/events` filters by `user`, `event`, `from` and `to`, and is cursor-paginated (`per_page` up to 100). Events are exposed by uuid, as `id`.
 - `GET {prefix}/destinations` lists each destination's name, driver, `events` filter, cursor, how far behind it is, and its last Impex run. It never shows config values.
+- `GET {prefix}/history` is Spotlight's history: who forgot users, replayed destinations and pruned events. Keen serves it, in Spotlight's route group, and Spotlight decides who may read it. A guest never may. The whole history needs `spotlight.audit.view`. One record's history (`subject_type` and `subject_id`) needs that, or `view` on the record, or `viewAny` on its class once the record is gone. It is not in `openapi.json` or the client, since Keen documents it. Turn it off with Keen's `keen.history.except`.
 
 No role is granted any permission by default, because stored properties may hold personal data, and a user's own events need `spotlight.events.view` too. Grant them in your role store (Guardian, for one), or with Gate abilities of the same names when you have none. `spotlight.authorization.enabled` turns the checks off; leave it on in production. To change who may do what, point a model at your own policy in `spotlight.policies`.
 
-The MCP server (`spotlight.mcp`) offers the same payloads, errors and checks: `list-spotlight-events-tool`, `show-spotlight-event-tool`, `list-spotlight-destinations-tool`, `track-spotlight-event-tool` and `forget-spotlight-user-tool`. It is served over HTTP at `mcp/spotlight` behind `auth:api`, and locally as `php artisan mcp:start spotlight` while `APP_ENV` is `local`.
+The MCP server (`spotlight.mcp`) offers the same payloads, errors and checks: `list-spotlight-events-tool`, `show-spotlight-event-tool`, `list-spotlight-destinations-tool`, `track-spotlight-event-tool` and `forget-spotlight-user-tool`, and Keen adds `list-spotlight-history-tool` under the history's rule. It is served over HTTP at `mcp/spotlight` behind `auth:api`, and locally as `php artisan mcp:start spotlight` while `APP_ENV` is `local`.
 
 ## Privacy
 

@@ -20,3 +20,5 @@ The first release of Spotlight, first-party product analytics for the Refactor C
 - `openapi.json` and the `@refactor-circus/spotlight-client` TypeScript package, with `track()` and the `useTracking()` Nuxt composable.
 - `Spotlight::fake()` for host tests, with `assertTracked()`, `assertNotTracked()`, `assertNothingTracked()` and `assertSentTo()`.
 - The `spotlight-development` Boost skill.
+- Built on the v3 suite: requires `refactor-circus/keystone` `^3.0`, `refactor-circus/keen` `^3.0` and `refactor-circus/impex` `^3.0`. The record and track action events implement Keen's `RefactorCircus\Keen\Contracts\UnauditedActionEvent`, so Keen audits only replay, prune and forget.
+- Spotlight's history, which Keen serves at `GET {prefix}/history` (`spotlight.history.index`) and as `list-spotlight-history-tool`: guests are refused, the whole history needs the new `spotlight.audit.view` permission (granted to no role), and one record's history needs `view` on the record (`viewAny` on its class once it is gone).

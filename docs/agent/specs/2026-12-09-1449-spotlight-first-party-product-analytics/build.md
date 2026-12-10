@@ -580,3 +580,24 @@ Rework 2: hash the session id (D-029).
   - `composer test:unit`: 708 passed (2060 assertions)
   - `composer analyse`: 0 errors
   - `composer lint:check`: passes
+
+## Group 12 (salvaged)
+
+Rework 3: build on Keystone 3, Keen 3 and Impex 3 (D-031 to D-034). The build agent ended without returning a result. Its work was uncommitted but complete for 12.1 and 12.2.
+
+- **What I found.** No index lock, merge or rebase. Every change was in the group's paths. `vendor/refactor-circus/{keystone,keen,impex}` link to the v3 job worktrees through the gitignored `composer.local.json`. I checked the APIs the code uses against those checkouts: `RefactorCircus\Keen\Contracts\UnauditedActionEvent`, `Keen::authorizeHistory()`/`decidesHistory()`/`allowsHistory()`/`audits()`, Keen's per-package `audit.enabled` flag, and `Keystone\Auth\Authorizer::allows()`/`can()`.
+- **What I committed (the salvaged work, unchanged):**
+  - **Constraints (D-031).** `composer.json` requires keystone, impex and keen `^3.0` (stretch `^1.0`) and adds Keen's VCS repository. `ComposerTest` follows.
+  - **Imports (D-031).** The record and track action events implement `RefactorCircus\Keen\Contracts\UnauditedActionEvent`; `AuditInterfacesTest` imports it from there.
+  - **Keen in tests (D-032).** `tests/TestCase.php` loads `KeenServiceProvider` and Keen's migrations, and adds `withoutAuditing()`, which sets `spotlight.audit.enabled` and `impex.audit.enabled` off. The query-counting and chunk-counting tests call it (Queue, Prune, Replay, ForgetUserAction). `testbench.yaml` lists Keen's provider. `PackageShapeTest` asserts Keen is loaded and that `src/` has no runtime guard around Keen. `ArchTest` no longer forbids Keen; it still forbids Guardian.
+  - **History rule (D-033).** `SpotlightServiceProvider::AUDIT_VIEW = 'spotlight.audit.view'` is defined with the other abilities and granted to no role. `boot()` registers `Keen::authorizeHistory('spotlight', …)`: a guest never; the whole history with `spotlight.audit.view`; one record's history with that, or `view` on the record, or `viewAny` on its class string. `tests/Feature/HistoryTest.php` covers registration, the ability, guest 401, 403 without it, 200 with it (administrative entries only), auditing off, and the record and class-string subject checks through Keen's `GET {prefix}/history`. `AuthorizationTest` includes the new ability.
+  - **D-034.** `OpenApiTest` decides a route is Spotlight's by its controller namespace and asserts the Keen-served `spotlight.history.index` is left out. The workbench's Scramble config documents only routes whose controller is in `RefactorCircus\Spotlight\`.
+  - **Removed Keystone names (D-031).** `tests/Feature/NoKeystoneV2ApisTest.php` scans src, config, database, tests, workbench, resources, README, CHANGELOG and AGENTS for names Keystone 3 removed.
+  - **Docs.** README, CHANGELOG, the config's authorization banner and the Boost skill now cover the v3 suite, the history and `spotlight.audit.view`. `DocsTest` asserts the README and config phrases.
+- **Deviation from the group's file list:** the Boost skill is `resources/boost/skills/spotlight-development/SKILL.md`. The task named `resources/boost/skills/spotlight/SKILL.md`, which does not exist (as in groups 10 and 11).
+- **Not regenerated:** `openapi.json` and `client/`. `scramble:export` is not registered in the plain testbench console. The Scramble route filter only narrows the document to Spotlight's own controllers, and the committed document predates Keen's route, so it should be unchanged. The gate's `OpenApiTest`/`ClientTest` will show if it is stale.
+- **Not written:** `UPGRADE.md`. This is Spotlight's first release, so there is no earlier version to upgrade from.
+- **Ran (the suite was not run, as instructed):**
+  - `pint --test` on src, tests, config and workbench/app: passes
+  - `composer analyse`: 0 errors
+- **Left:** 12.3, running `vendor/bin/pest` (the gate runs it).

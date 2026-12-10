@@ -42,6 +42,7 @@ function pushedRecordJob(): RecordTrackedEventJob
 }
 
 it('does no database work between the dispatch and the job being pushed', function (): void {
+    $this->withoutAuditing();
     Queue::fake();
     $user = Capture::user();
     Passport::actingAs($user);

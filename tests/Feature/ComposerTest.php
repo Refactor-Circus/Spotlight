@@ -33,23 +33,24 @@ function workflowJob(string $job): string
     return $match[1];
 }
 
-it('requires php, laravel and passport at keen\'s constraints, and keystone, impex and stretch', function (): void {
+it('requires php, laravel and passport at keen\'s constraints, the v3 suite and stretch', function (): void {
     expect((array) composerManifest()['require'])->toEqual([
         'php' => '^8.5',
         'laravel/framework' => '^13.35',
         'laravel/passport' => '^13.12',
-        'refactor-circus/impex' => '^2.1',
-        'refactor-circus/keystone' => '^2.1',
+        'refactor-circus/impex' => '^3.0',
+        'refactor-circus/keen' => '^3.0',
+        'refactor-circus/keystone' => '^3.0',
         'refactor-circus/stretch' => '^1.0',
     ]);
 });
 
-it('pins keystone to a tagged release, never a dev branch', function (): void {
-    $keystone = (string) ((array) composerManifest()['require'])['refactor-circus/keystone'];
+it('pins keystone, keen and impex to their v3 releases, never a dev branch (D-031)', function (string $package): void {
+    $constraint = (string) ((array) composerManifest()['require'])[$package];
 
-    expect($keystone)->toBe('^2.1')
+    expect($constraint)->toBe('^3.0')
         ->not->toContain('dev-');
-});
+})->with(['refactor-circus/keystone', 'refactor-circus/keen', 'refactor-circus/impex']);
 
 it('suggests nothing', function (): void {
     expect(composerManifest())->not->toHaveKey('suggest');
@@ -58,6 +59,7 @@ it('suggests nothing', function (): void {
 it('sources every suite package from its vcs repository', function (): void {
     expect((array) composerManifest()['repositories'])->toEqual([
         ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Impex.git'],
+        ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Keen.git'],
         ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Keystone.git'],
         ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Ringside.git'],
         ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Standards.git'],
@@ -95,6 +97,10 @@ it('takes ringside and the shared standards as dev dependencies', function (): v
         ->toHaveKey('refactor-circus/standards', 'dev-main')
         ->not->toHaveKey('refactor-circus/keen')
         ->not->toHaveKey('refactor-circus/guardian');
+});
+
+it('never requires guardian, which would pull SSO in', function (): void {
+    expect((array) composerManifest()['require'])->not->toHaveKey('refactor-circus/guardian');
 });
 
 it('registers the provider and the Spotlight facade with laravel', function (): void {

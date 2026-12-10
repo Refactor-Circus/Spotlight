@@ -7,6 +7,7 @@ use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\Schema;
 use Dedoc\Scramble\Support\Generator\Types\Type;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Illuminate\Routing\Route;
 use Illuminate\Support\ServiceProvider;
 use RefactorCircus\Keystone\Http\Resources\JsonResource;
 use RefactorCircus\Keystone\Mcp\Tool;
@@ -84,10 +85,28 @@ class WorkbenchServiceProvider extends ServiceProvider
             return;
         }
 
-        Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi): void {
-            $this->useResourceSchemas($openApi);
-            $this->useRequestSchemas($openApi);
-        });
+        Scramble::configure()
+            ->routes(fn (Route $route): bool => $this->isSpotlightRoute($route))
+            ->withDocumentTransformers(function (OpenApi $openApi): void {
+                $this->useResourceSchemas($openApi);
+                $this->useRequestSchemas($openApi);
+            });
+    }
+
+    /**
+     * Document Spotlight's own routes under its prefix, told apart by their
+     * controller's namespace: Keen serves `GET {prefix}/history`
+     * (`spotlight.history.index`) under the same prefix and name, and
+     * documents it itself (D-034).
+     */
+    private function isSpotlightRoute(Route $route): bool
+    {
+        $prefix = trim((string) config('spotlight.routes.prefix'), '/');
+        $controller = $route->getControllerClass();
+
+        return str_starts_with(trim($route->uri(), '/'), $prefix.'/')
+            && is_string($controller)
+            && str_starts_with($controller, 'RefactorCircus\\Spotlight\\');
     }
 
     /**

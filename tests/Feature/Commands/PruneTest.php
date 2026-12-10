@@ -80,6 +80,7 @@ it('deletes tracked events older than retention_days and keeps the rest', functi
 });
 
 it('does nothing while retention_days is null', function (): void {
+    $this->withoutAuditing();
     config()->set('spotlight.retention_days', null);
     oldAndRecent();
     $deletes = 0;
@@ -94,6 +95,7 @@ it('does nothing while retention_days is null', function (): void {
 });
 
 it('deletes in chunks of 1000, each filtered on occurred_at', function (): void {
+    $this->withoutAuditing();
     insertTrackedEvents(2500, now()->subDays(40));
     $table = Tables::name('tracked_events');
     $deletes = [];

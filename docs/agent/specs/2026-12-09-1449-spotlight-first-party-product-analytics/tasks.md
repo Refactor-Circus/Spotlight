@@ -130,6 +130,6 @@ depends on: 11
 files: composer.json, composer.local.json, testbench.yaml, src/, tests/, config/spotlight.php, README.md, CHANGELOG.md, UPGRADE.md, resources/boost/skills/spotlight/SKILL.md, workbench/, openapi.json, client/
 criteria: 39, 40, 41, 42
 
-- [ ] 12.1 Write tests: AuditInterfacesTest imports Keen's `UnauditedActionEvent`; history permission tests (D-033); a scan that no removed Keystone API name remains (D-031).
-- [ ] 12.2 Move the constraints and imports to v3 (D-031), load Keen in the base TestCase (D-032), register the history rule and the `spotlight.audit.view` ability (D-033), fix route/tool tests per D-034; regenerate openapi/client if a stale-file test asks; update README, CHANGELOG, the Boost skill.
+- [x] 12.1 Write tests: AuditInterfacesTest imports Keen's `UnauditedActionEvent`; history permission tests (D-033); a scan that no removed Keystone API name remains (D-031).
+- [x] 12.2 Move the constraints and imports to v3 (D-031), load Keen in the base TestCase (D-032), register the history rule and the `spotlight.audit.view` ability (D-033), fix route/tool tests per D-034; regenerate openapi/client if a stale-file test asks; update README, CHANGELOG, the Boost skill.
 - [ ] 12.3 Run vendor/bin/pest; all green.

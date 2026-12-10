@@ -68,9 +68,11 @@ arch('the package source declares strict types')
     ->expect('RefactorCircus\Spotlight')
     ->toUseStrictTypes();
 
-arch('nothing uses Keen or Guardian, which Spotlight does not require')
+// Keen is required (D-031): it audits the administrative actions and serves
+// the history. Guardian is not, so Spotlight never pulls SSO in.
+arch('nothing uses Guardian, which Spotlight does not require')
     ->expect('RefactorCircus\Spotlight')
-    ->not->toUse(['RefactorCircus\Keen', 'RefactorCircus\Guardian']);
+    ->not->toUse('RefactorCircus\Guardian');
 
 arch('nothing uses Scramble, which only the workbench configures')
     ->expect('RefactorCircus\Spotlight')

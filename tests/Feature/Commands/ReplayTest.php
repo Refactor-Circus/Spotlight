@@ -110,6 +110,7 @@ it('validates the filter', function (array $input, string $field): void {
 ]);
 
 it('reads the window in bounded chunks', function (): void {
+    $this->withoutAuditing();
     Delivery::segment(['batch_size' => 2]);
     $events = Destinations::events(5);
     Carbon::setTestNow('2026-12-10 12:01:00');

@@ -64,6 +64,7 @@ it('deletes every tracked event of the user and nothing else', function (): void
 });
 
 it('deletes in chunks', function (): void {
+    $this->withoutAuditing();
     Destinations::configure([]);
     $rows = array_map(fn (int $i): array => [
         'uuid' => (string) Str::uuid7(),
