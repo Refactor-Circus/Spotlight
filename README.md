@@ -45,7 +45,7 @@ php artisan vendor:publish --tag="spotlight-migrations"
 php artisan migrate
 ```
 
-`--tag="spotlight"` publishes both at once.
+`--tag="spotlight"` publishes both at once. Spotlight does not load its migration from the package: `php artisan migrate` creates its tables only once you have published it. Upgrading from a version before 3.1 that already ran it? See the [changelog](CHANGELOG.md) before you publish.
 
 Run a queue worker. Spotlight writes each event in a queued job (unless `spotlight.queue.sync` is on), and Impex runs every delivery on the queue:
 
