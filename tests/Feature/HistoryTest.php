@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Transport\FakeTransporter;
 use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Testing\FakePermissions;
@@ -11,14 +13,16 @@ use RefactorCircus\Spotlight\Domains\Destination\Policies\DestinationPolicy;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Policies\TrackedEventPolicy;
 use RefactorCircus\Spotlight\Facades\Spotlight;
+use RefactorCircus\Spotlight\Mcp\SpotlightServer;
 use RefactorCircus\Spotlight\SpotlightServiceProvider;
 use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
 use Workbench\App\Models\User;
 
 /*
- * Spotlight's history (criterion 41, D-033). Keen serves it at
- * `GET {prefix}/history` (`spotlight.history.index`) in Spotlight's route
- * group; Spotlight only decides who may read it, with the rule its provider
+ * Spotlight's history (criterion 41, D-033). Spotlight serves Keen's
+ * `GET {prefix}/history` (`spotlight.history.index`) in its route group and
+ * Keen's `list-spotlight-history-tool` on its MCP server, each while its
+ * `spotlight.keen.history.*` flag is on, and decides who may read it, with the rule its provider
  * hands to `Keen::authorizeHistory()`: a guest never, the whole history
  * with `spotlight.audit.view`, one record's history with `view` on the
  * record, or `viewAny` on its class once the record is gone.
@@ -99,7 +103,7 @@ it('refuses a guest even while Spotlight\'s authorization is off', function (): 
 
 // ------------------------------------------------------------ the route
 
-it('is served by Keen as spotlight.history.index under the prefix, behind spotlight.routes.middleware', function (): void {
+it('serves Keen\'s spotlight.history.index under the prefix, behind spotlight.routes.middleware', function (): void {
     $route = Route::getRoutes()->getByName('spotlight.history.index');
 
     expect($route)->not->toBeNull()
@@ -107,6 +111,19 @@ it('is served by Keen as spotlight.history.index under the prefix, behind spotli
         ->and((string) $route?->getControllerClass())->not->toStartWith('RefactorCircus\\Spotlight\\')
         ->and($route?->gatherMiddleware())->toContain('api', 'auth:api');
 });
+
+it('offers Keen\'s history tool on its MCP server, once however often the context is built', function (): void {
+    $server = new SpotlightServer(new FakeTransporter);
+    $server->createContext();
+
+    expect(spotlightHistoryTools($server))->toBe(['list-spotlight-history-tool']);
+});
+
+it('offers no history tool unless spotlight.keen.history.mcp is the boolean true', function (mixed $flag): void {
+    config()->set('spotlight.keen.history.mcp', $flag);
+
+    expect(spotlightHistoryTools(new SpotlightServer(new FakeTransporter)))->toBe([]);
+})->with([false, 'true', 1, null]);
 
 it('answers a guest 401', function (): void {
     $this->getJson(route('spotlight.history.index'))->assertUnauthorized();

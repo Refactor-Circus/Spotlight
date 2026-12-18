@@ -7,7 +7,9 @@ namespace RefactorCircus\Spotlight\Mcp;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Tool;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Mcp\Server;
 use RefactorCircus\Spotlight\Domains\Destination\Mcp\Tools\ListSpotlightDestinationsTool;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Mcp\Tools\ForgetSpotlightUserTool;
@@ -40,4 +42,16 @@ final class SpotlightServer extends Server
      * @var array<int, class-string<Tool>|Tool>
      */
     protected array $tools = self::TOOLS;
+
+    /**
+     * The declared tools plus Keen's `list-spotlight-history-tool` while
+     * Spotlight audits and `spotlight.keen.history.mcp` is on, decided again
+     * for every context, so building one twice adds it once.
+     */
+    public function createContext(): ServerContext
+    {
+        $this->tools = [...self::TOOLS, ...Keen::historyTools('spotlight')];
+
+        return parent::createContext();
+    }
 }
