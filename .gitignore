@@ -11,6 +11,7 @@ composer.lock
 .vscode
 composer.local.json
 composer.local.lock
+composer.local.overrides.json
 /client/node_modules
 
 # ringside generated files
