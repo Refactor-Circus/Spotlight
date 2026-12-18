@@ -14,6 +14,6 @@ depends on: 1
 files: README.md, CHANGELOG.md, resources/boost/skills/spotlight-development/SKILL.md
 criteria: 2, 9
 
-- [ ] 2.1 Check DocsTest and BoostSkillTest config-key assertions
-- [ ] 2.2 Update README, the boost skill and CHANGELOG
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Check DocsTest and BoostSkillTest config-key assertions
+- [x] 2.2 Update README, the boost skill and CHANGELOG
+- [x] 2.3 Run composer test:unit; all green
