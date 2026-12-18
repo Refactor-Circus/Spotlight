@@ -35,7 +35,7 @@ You can install the package via Composer:
 composer require refactor-circus/spotlight
 ```
 
-Spotlight requires [Impex](https://github.com/Refactor-Circus/Impex), which delivers events, [Keen](https://github.com/Refactor-Circus/Keen), which audits Spotlight's administrative actions and serves its history, and [Laravel Passport](https://laravel.com/docs/passport), whose `auth:api` guard protects the JSON API by default. It builds on Keystone, Keen and Impex 3. Install and migrate them if your application doesn't have them yet. Keen 3.1 and later no longer load their migrations from the package, so publish Keen's migrations too: `php artisan migrate` creates Keen's audit tables only once they are published. If your application already ran them from Keen's package, follow Keen's v3.1.0 upgrade notes instead of publishing them.
+Spotlight requires [Impex](https://github.com/Refactor-Circus/Impex), which delivers events, [Keen](https://github.com/Refactor-Circus/Keen), which audits Spotlight's administrative actions and through which Spotlight serves its history, and [Laravel Passport](https://laravel.com/docs/passport), whose `auth:api` guard protects the JSON API by default. It builds on Keystone, Keen and Impex 3. Install and migrate them if your application doesn't have them yet. Keen 3.1 and later no longer load their migrations from the package, so publish Keen's migrations too: `php artisan migrate` creates Keen's audit tables only once they are published. If your application already ran them from Keen's package, follow Keen's v3.1.0 upgrade notes instead of publishing them.
 
 Publish the config and the migrations, Keen's included, then migrate:
 
@@ -445,11 +445,11 @@ Under `spotlight.routes.prefix` (`api/spotlight`), behind `spotlight.routes.midd
 - `POST {prefix}/track` takes `{event, properties, message_id?}` and answers 202 with the stored event. Guests get 401, a name not in `spotlight.client.events` 422, properties over the count or depth limits 422, a body over `spotlight.client.max_bytes` 413, and a user over the rate limit 429 with `Retry-After`. A repeated `message_id` from the same user stores nothing new. `occurred_at`, `user_id`, `context` and `id` from the client are ignored.
 - `GET {prefix}/events` filters by `user`, `event`, `from` and `to`, and is cursor-paginated (`per_page` up to 100). Events are exposed by uuid, as `id`.
 - `GET {prefix}/destinations` lists each destination's name, driver, `events` filter, cursor, how far behind it is, and its last Impex run. It never shows config values.
-- `GET {prefix}/history` is Spotlight's history: who forgot users, replayed destinations and pruned events. Keen serves it, in Spotlight's route group, and Spotlight decides who may read it. A guest never may. The whole history needs `spotlight.audit.view`. One record's history (`subject_type` and `subject_id`) needs that, or `view` on the record, or `viewAny` on its class once the record is gone. It is not in `openapi.json` or the client, since Keen documents it. Turn it off with Keen's `keen.history.except`.
+- `GET {prefix}/history` is Spotlight's history: who forgot users, replayed destinations and pruned events. Spotlight serves it through Keen (`Keen::historyRoutes('spotlight')`), in Spotlight's route group, and decides who may read it. A guest never may. The whole history needs `spotlight.audit.view`. One record's history (`subject_type` and `subject_id`) needs that, or `view` on the record, or `viewAny` on its class once the record is gone. It is not in `openapi.json` or the client, since Keen documents it. Turn it off with `spotlight.keen.history.routes` (`SPOTLIGHT_KEEN_HISTORY_ROUTES`; only the boolean `true` serves it, re-run `route:cache` after changing it).
 
 No role is granted any permission by default, because stored properties may hold personal data, and a user's own events need `spotlight.events.view` too. Grant them in your role store (Guardian, for one), or with Gate abilities of the same names when you have none. `spotlight.authorization.enabled` turns the checks off; leave it on in production. To change who may do what, point a model at your own policy in `spotlight.policies`.
 
-The MCP server (`spotlight.mcp`) offers the same payloads, errors and checks: `list-spotlight-events-tool`, `show-spotlight-event-tool`, `list-spotlight-destinations-tool`, `track-spotlight-event-tool` and `forget-spotlight-user-tool`, and Keen adds `list-spotlight-history-tool` under the history's rule. It is served over HTTP at `mcp/spotlight` behind `auth:api`, and locally as `php artisan mcp:start spotlight` while `APP_ENV` is `local`.
+The MCP server (`spotlight.mcp`) offers the same payloads, errors and checks: `list-spotlight-events-tool`, `show-spotlight-event-tool`, `list-spotlight-destinations-tool`, `track-spotlight-event-tool` and `forget-spotlight-user-tool`, and, while `spotlight.keen.history.mcp` (`SPOTLIGHT_KEEN_HISTORY_MCP`) is the boolean `true`, Keen's `list-spotlight-history-tool` under the history's rule (the server adds it with `Keen::historyTools('spotlight')`). It is served over HTTP at `mcp/spotlight` behind `auth:api`, and locally as `php artisan mcp:start spotlight` while `APP_ENV` is `local`.
 
 ## Privacy
 
@@ -519,6 +519,7 @@ Every section of `config/spotlight.php` has a comment explaining it.
 | `spotlight.destinations` | Where events are delivered, by name (none). |
 | `spotlight.routes` | `enabled`, `prefix` (`api/spotlight`) and `middleware` (`['api', 'auth:api']`) of the JSON API. |
 | `spotlight.mcp` | The web and local MCP servers. |
+| `spotlight.keen` | `history.routes` and `history.mcp`: serve Keen's history route and MCP tool (both on; only the boolean `true` serves). |
 | `spotlight.authorization` | `enabled`: check the policies (on). |
 | `spotlight.policies` | The policy for each Spotlight model. |
 
