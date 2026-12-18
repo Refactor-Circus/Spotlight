@@ -110,14 +110,21 @@ it('registers each model\'s policy from spotlight.policies', function (string $m
     [DestinationCursorModel::class, DestinationPolicy::class],
 ]);
 
-it('loads and publishes its migrations and config', function (): void {
+it('does not load its migrations: the host publishes them', function (): void {
+    $migrations = realpath(dirname(__DIR__, 2).'/database/migrations');
+
+    expect(array_map(realpath(...), app('migrator')->paths()))->not->toContain($migrations);
+});
+
+it('publishes its migrations and config', function (): void {
     $migrations = realpath(dirname(__DIR__, 2).'/database/migrations');
     $config = realpath(dirname(__DIR__, 2).'/config/spotlight.php');
 
-    expect(array_map(realpath(...), app('migrator')->paths()))->toContain($migrations)
-        ->and(array_map(realpath(...), array_keys(ServiceProvider::pathsToPublish(SpotlightServiceProvider::class, 'spotlight-migrations'))))->toBe([$migrations])
+    expect(array_map(realpath(...), array_keys(ServiceProvider::pathsToPublish(SpotlightServiceProvider::class, 'spotlight-migrations'))))->toBe([$migrations])
+        ->and(ServiceProvider::pathsToPublish(SpotlightServiceProvider::class, 'spotlight-migrations'))->toContain(database_path('migrations'))
+        ->and(glob($migrations.'/*.php'))->toHaveCount(1)
         ->and(array_map(realpath(...), array_keys(ServiceProvider::pathsToPublish(SpotlightServiceProvider::class, 'spotlight-config'))))->toBe([$config])
-        ->and(ServiceProvider::pathsToPublish(SpotlightServiceProvider::class, 'spotlight'))->toHaveCount(2);
+        ->and(array_map(realpath(...), array_keys(ServiceProvider::pathsToPublish(SpotlightServiceProvider::class, 'spotlight'))))->toBe([$config, $migrations]);
 });
 
 it('serves its MCP server over HTTP at mcp/spotlight, on Keystone\'s server', function (): void {

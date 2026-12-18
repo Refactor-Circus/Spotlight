@@ -80,8 +80,6 @@ final class SpotlightServiceProvider extends PackageServiceProvider
         $this->registerNotFoundResponses();
         $this->registerMcpServer();
 
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-
         if (! $this->app->runningInConsole()) {
             return;
         }

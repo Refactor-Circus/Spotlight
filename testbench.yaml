@@ -4,13 +4,17 @@ providers:
   # Listed explicitly: a Pest run rewrites Testbench's package manifest without
   # the root package, and the workbench would then boot without Spotlight.
   - RefactorCircus\Impex\ImpexServiceProvider
-  # Keen (required) audits the administrative actions and serves the history;
-  # like Impex, it loads its own migrations.
+  # Keen (required) audits the administrative actions and serves the history.
   - RefactorCircus\Keen\KeenServiceProvider
   - RefactorCircus\Spotlight\SpotlightServiceProvider
   - Workbench\App\Providers\WorkbenchServiceProvider
 
+# No package loads its own migrations (hosts publish them), so the workbench
+# names Impex's, Keen's and Spotlight's.
 migrations:
+  - vendor/refactor-circus/impex/database/migrations
+  - vendor/refactor-circus/keen/database/migrations
+  - database/migrations
   - workbench/database/migrations
 
 seeders:

@@ -35,17 +35,18 @@ You can install the package via Composer:
 composer require refactor-circus/spotlight
 ```
 
-Spotlight requires [Impex](https://github.com/Refactor-Circus/Impex), which delivers events, [Keen](https://github.com/Refactor-Circus/Keen), which audits Spotlight's administrative actions and serves its history, and [Laravel Passport](https://laravel.com/docs/passport), whose `auth:api` guard protects the JSON API by default. It builds on Keystone, Keen and Impex 3. Install and migrate them if your application doesn't have them yet; `php artisan migrate` also creates Keen's audit tables.
+Spotlight requires [Impex](https://github.com/Refactor-Circus/Impex), which delivers events, [Keen](https://github.com/Refactor-Circus/Keen), which audits Spotlight's administrative actions and serves its history, and [Laravel Passport](https://laravel.com/docs/passport), whose `auth:api` guard protects the JSON API by default. It builds on Keystone, Keen and Impex 3. Install and migrate them if your application doesn't have them yet. Keen 3.1 and later no longer load their migrations from the package, so publish Keen's migrations too: `php artisan migrate` creates Keen's audit tables only once they are published. If your application already ran them from Keen's package, follow Keen's v3.1.0 upgrade notes instead of publishing them.
 
-Publish the config and the migrations, then migrate:
+Publish the config and the migrations, Keen's included, then migrate:
 
 ```bash
 php artisan vendor:publish --tag="spotlight-config"
 php artisan vendor:publish --tag="spotlight-migrations"
+php artisan vendor:publish --tag="keen-migrations"
 php artisan migrate
 ```
 
-`--tag="spotlight"` publishes both at once.
+`--tag="spotlight"` publishes both at once. Spotlight does not load its migration from the package: `php artisan migrate` creates its tables only once you have published it. Upgrading from a version before 3.1 that already ran it? See the [changelog](CHANGELOG.md) before you publish.
 
 Run a queue worker. Spotlight writes each event in a queued job (unless `spotlight.queue.sync` is on), and Impex runs every delivery on the queue:
 

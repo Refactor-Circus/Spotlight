@@ -2,6 +2,22 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.3...HEAD)
 
+### Changed
+
+- Spotlight no longer loads its migration from the package: the service provider only publishes it (`--tag="spotlight-migrations"`, or `--tag="spotlight"` with the config). Hosts publish it and run `php artisan migrate`. Tests and the workbench load Impex's, Keen's and Spotlight's migrations themselves.
+- Requires `refactor-circus/keen` `^3.1`, up from `^3.0`. Keen 3.1 no longer loads its migrations either: hosts publish them with `php artisan vendor:publish --tag="keen-migrations"` before migrating.
+
+### Upgrading
+
+- **New installs**: `php artisan vendor:publish --tag="spotlight-migrations"` and `php artisan vendor:publish --tag="keen-migrations"`, then `php artisan migrate`.
+- **Hosts that already ran the migration from the package** must not run `vendor:publish --tag="spotlight-migrations"`: it re-dates the file, and `migrate` would then try to create tables that already exist. Copy it with its original name instead, so the `migrations` table still matches it:
+
+  ```bash
+  cp vendor/refactor-circus/spotlight/database/migrations/*.php database/migrations/
+  ```
+
+- **Hosts that already ran Keen's migrations from the package** follow Keen's "Upgrading to v3.1.0" instead of publishing `keen-migrations`: they copy Keen's migrations by their original names, the same way.
+
 ## [v3.0.3](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.2...v3.0.3) - 2026-12-10
 
 ### Changed
