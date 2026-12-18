@@ -230,6 +230,16 @@ final class RecordingStretchClient implements ClientContract
         return $this->answer(__FUNCTION__, func_get_args());
     }
 
+    public function inference(string $inferenceId, string|array $input, ?string $taskType = null, array $body = [], ?string $timeout = null): array
+    {
+        return $this->answer(__FUNCTION__, func_get_args());
+    }
+
+    public function aliasTargets(string $alias): array
+    {
+        return array_values(array_filter($this->answer(__FUNCTION__, func_get_args()), is_string(...)));
+    }
+
     public function putIndexTemplate(string $name, array $body): array
     {
         return $this->answer(__FUNCTION__, func_get_args());

@@ -1,15 +1,20 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.3...HEAD)
+## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v3.1.0...HEAD)
+
+To be released as v4.0.0, a major release.
 
 ### Breaking
 
+- Requires `refactor-circus/keystone` `^4.0`, `refactor-circus/impex` `^4.0` and `refactor-circus/stretch` `^1.2`. `main` is aliased as `4.0.x-dev`.
 - Requires `refactor-circus/keen` `^4.0`. Spotlight serves its own history: `Keen::historyRoutes('spotlight')` in its route group and `Keen::historyTools('spotlight')` in `SpotlightServer::createContext()`, behind the new `spotlight.keen.history.routes` / `spotlight.keen.history.mcp` flags (both on by default, read strictly; add the `keen` section to a published `config/spotlight.php` and re-run `route:cache`). Keen's `keen.history.except` no longer applies; on the host drop `routes`, `mcp` and `except` from a published `config/keen.php` (Keen's "Upgrading to 4.0").
+
+## [v3.1.0](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.3...v3.1.0) - 2026-12-18
 
 ### Changed
 
 - Spotlight no longer loads its migration from the package: the service provider only publishes it (`--tag="spotlight-migrations"`, or `--tag="spotlight"` with the config). Hosts publish it and run `php artisan migrate`. Tests and the workbench load Impex's, Keen's and Spotlight's migrations themselves.
-- Keen no longer loads its migrations either (since 3.1): hosts publish them with `php artisan vendor:publish --tag="keen-migrations"` before migrating.
+- Requires `refactor-circus/keen` `^3.1`, up from `^3.0`. Keen 3.1 no longer loads its migrations either: hosts publish them with `php artisan vendor:publish --tag="keen-migrations"` before migrating.
 
 ### Upgrading
 
