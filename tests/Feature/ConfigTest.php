@@ -58,6 +58,7 @@ it('lists every section of criterion 2, with the suite\'s shared ones last', fun
         'destinations',
         'routes',
         'mcp',
+        'keen',
         'authorization',
         'policies',
     ]);
@@ -102,6 +103,8 @@ it('defaults each key to its documented value', function (string $key, mixed $de
     'mcp.web.route' => ['mcp.web.route', 'mcp/spotlight'],
     'mcp.web.middleware' => ['mcp.web.middleware', ['api', 'auth:api']],
     'mcp.local.handle' => ['mcp.local.handle', 'spotlight'],
+    'keen.history.routes' => ['keen.history.routes', true],
+    'keen.history.mcp' => ['keen.history.mcp', true],
     'authorization.enabled' => ['authorization.enabled', true],
 ]);
 
