@@ -188,7 +188,7 @@ arch('tables are named through Tables, never as literals')
     ->expect(fn (): array => Arch::literalTableNames(
         [...array_values(array_filter(
             array_map(fn (SplFileInfo $file): string => $file->getPathname(), iterator_to_array(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../src', FilesystemIterator::SKIP_DOTS)))),
-            fn (string $path): bool => str_ends_with($path, '.php') && ! str_ends_with($path, 'Support/Tables.php'),
+            fn (string $path): bool => str_ends_with($path, '.php') && ! str_ends_with(str_replace('\\', '/', $path), 'Support/Tables.php'),
         )), ...(array) glob(__DIR__.'/../database/migrations/*.php')],
         array_values(Tables::DEFAULTS),
     ))

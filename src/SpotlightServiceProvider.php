@@ -27,7 +27,7 @@ final class SpotlightServiceProvider extends PackageServiceProvider
 {
     /**
      * The permission that reads Spotlight's whole history (forget, replay
-     * and prune), which Keen serves at `GET {prefix}/history`.
+     * and prune), which Spotlight serves through Keen at `GET {prefix}/history`.
      */
     public const string AUDIT_VIEW = 'spotlight.audit.view';
 
@@ -73,8 +73,11 @@ final class SpotlightServiceProvider extends PackageServiceProvider
 
         $this->defineAbilities($this->app->make(Abilities::class));
 
-        // Keen serves Spotlight's history; Spotlight decides who may read it.
+        // Spotlight serves its history through Keen and decides who may read it.
         Keen::authorizeHistory('spotlight', $this->mayReadHistory(...));
+        $this->loadApiRoutesFrom(static function (): void {
+            Keen::historyRoutes('spotlight');
+        });
 
         $this->registerPolicies();
         $this->registerNotFoundResponses();
@@ -113,7 +116,7 @@ final class SpotlightServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Who may read Spotlight's history, which Keen serves (`GET
+     * Who may read Spotlight's history, which it serves through Keen (`GET
      * {prefix}/history`, `list-spotlight-history-tool`): never a guest; the
      * whole history (a null subject) needs `spotlight.audit.view`; one
      * record's history needs that or `view` on the record (`viewAny` on its

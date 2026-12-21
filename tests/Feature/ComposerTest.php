@@ -38,19 +38,19 @@ it('requires php, laravel and passport at keen\'s constraints, the v3 suite and 
         'php' => '^8.5',
         'laravel/framework' => '^13.46',
         'laravel/passport' => '^13.12',
-        'refactor-circus/impex' => '^3.0',
-        'refactor-circus/keen' => '^3.1',
-        'refactor-circus/keystone' => '^3.0.1',
-        'refactor-circus/stretch' => '^1.0',
+        'refactor-circus/impex' => '^4.0',
+        'refactor-circus/keen' => '^4.0',
+        'refactor-circus/keystone' => '^4.0',
+        'refactor-circus/stretch' => '^1.2',
     ]);
 });
 
-it('pins keystone, keen and impex to their v3 releases, never a dev branch (D-031)', function (string $package): void {
+it('pins keystone, keen and impex to their v4 releases, never a dev branch (D-031)', function (string $package, string $major): void {
     $constraint = (string) ((array) composerManifest()['require'])[$package];
 
-    expect($constraint)->toStartWith('^3.')
+    expect($constraint)->toStartWith('^'.$major.'.')
         ->not->toContain('dev-');
-})->with(['refactor-circus/keystone', 'refactor-circus/keen', 'refactor-circus/impex']);
+})->with([['refactor-circus/keystone', '4'], ['refactor-circus/keen', '4'], ['refactor-circus/impex', '4']]);
 
 it('suggests nothing', function (): void {
     expect(composerManifest())->not->toHaveKey('suggest');

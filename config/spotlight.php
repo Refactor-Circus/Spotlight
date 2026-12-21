@@ -389,6 +389,32 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Keen
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/keen records Spotlight's administrative actions (forget,
+    | replay, prune), and Spotlight serves that history through Keen: the
+    | `GET {prefix}/history` route (`spotlight.history.index`, behind the
+    | route middleware above) and the `list-spotlight-history-tool` MCP tool.
+    | Who may read it is decided below (`spotlight.audit.view`). Each flag is
+    | read strictly: only the boolean true serves.
+    |
+    | history.routes: Register the history route (SPOTLIGHT_KEEN_HISTORY_ROUTES).
+    |                 On by default. Re-run `route:cache` after changing it.
+    | history.mcp:    Offer the history tool on Spotlight's MCP server
+    |                 (SPOTLIGHT_KEEN_HISTORY_MCP). On by default.
+    |
+    */
+
+    'keen' => [
+        'history' => [
+            'routes' => filter_var(env('SPOTLIGHT_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
+            'mcp' => filter_var(env('SPOTLIGHT_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Authorization
     |--------------------------------------------------------------------------
     |
@@ -407,8 +433,9 @@ return [
     | - `spotlight.destinations.view`: list destinations and their progress.
     | - `spotlight.users.forget`: forget a user.
     | - `spotlight.audit.view`: read Spotlight's history (forget, replay and
-    |   prune), which Keen records and serves at `GET {prefix}/history` and
-    |   as the `list-spotlight-history-tool` MCP tool. A guest never may; one
+    |   prune), which Keen records and Spotlight serves through it at
+    |   `GET {prefix}/history` and as the `list-spotlight-history-tool` MCP
+    |   tool (see Keen above). A guest never may; one
     |   record's history also opens to `view` on that record.
     |
     | policies: The policy the Gate uses for each Spotlight model. Point a
