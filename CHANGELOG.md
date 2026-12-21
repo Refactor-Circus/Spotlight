@@ -1,8 +1,10 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v3.1.0...HEAD)
+## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v4.0.0...HEAD)
 
-To be released as v4.0.0, a major release.
+## [v4.0.0](https://github.com/Refactor-Circus/Spotlight/compare/v3.1.0...v4.0.0) - 2026-12-21
+
+Released as v4.0.0, a major release.
 
 ### Breaking
 
