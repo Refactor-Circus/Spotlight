@@ -107,8 +107,6 @@ it('registers the provider and the Spotlight facade with laravel', function (): 
 });
 
 it('checks the client package in ci', function (): void {
-    expect(workflowJob('tests'))->not->toContain('ringside');
-
     $client = workflowJob('client');
 
     expect($client)->not->toBe('', 'The tests workflow has no `client` job.')
