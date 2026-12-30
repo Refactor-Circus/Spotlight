@@ -255,13 +255,14 @@ return [
     |                 skipped. 30 seconds by default.
     | max_per_run:    The most events one run delivers to a destination; the
     |                 rest wait for the next run.
-    | tries:          Attempts per page before the run fails. A failed run
+    | tries:          Attempts per page before the run fails, spaced by
+    |                 "impex.outbound.retry.backoff". A failed run
     |                 leaves the destination's cursor, so the next run sends
     |                 the same events again.
-    | body_policy:    Which page bodies Impex's ledger keeps for Spotlight's
+    | body_policy:    Which bodies Impex's ledger keeps for Spotlight's
     |                 channels: `all`, `failures` (the default) or `none`.
-    |                 Bodies hold event properties, which may be personal
-    |                 data.
+    |                 A page's body is its events' ids, never the events; a
+    |                 request to forget a user names the user.
     | secret_keys:    Extra destination keys that are secrets, such as a
     |                 custom driver's `api_key`. Like the built-in
     |                 `write_key` and `regulations_token`, they go in the

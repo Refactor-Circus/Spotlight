@@ -11,9 +11,13 @@ use RefactorCircus\Impex\Domains\Channel\Services\TransportManager;
 use RefactorCircus\Impex\Domains\Flow\Services\FlowRegistry;
 use RefactorCircus\Keystone\Support\ServiceProvider;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\DestinationsContract;
+use RefactorCircus\Spotlight\Domains\Destination\Contracts\PagesInFlight;
 use RefactorCircus\Spotlight\Domains\Destination\Flows\DeliverFlow;
+use RefactorCircus\Spotlight\Domains\Destination\Flows\ForgetAgainFlow;
+use RefactorCircus\Spotlight\Domains\Destination\Flows\PageFlow;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DeliverySchedule;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
+use RefactorCircus\Spotlight\Domains\Destination\Services\InFlightPages;
 use RefactorCircus\Spotlight\Domains\Destination\Transports\ElasticsearchTransport;
 use RefactorCircus\Spotlight\Domains\Destination\Transports\LogTransport;
 use RefactorCircus\Spotlight\Domains\Destination\Transports\SegmentTransport;
@@ -44,6 +48,7 @@ final class DestinationServiceProvider extends ServiceProvider
 
         // What other domains depend on: the same registry, never a second one.
         $this->app->alias(DestinationRegistry::class, DestinationsContract::class);
+        $this->app->bind(PagesInFlight::class, InFlightPages::class);
     }
 
     public function boot(): void
@@ -60,6 +65,8 @@ final class DestinationServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(FlowRegistry::class, function (FlowRegistry $flows): void {
             $flows->register(DeliverFlow::SLUG, DeliverFlow::class);
+            $flows->register(PageFlow::SLUG, PageFlow::class);
+            $flows->register(ForgetAgainFlow::SLUG, ForgetAgainFlow::class);
         });
 
         if ($this->app->runningInConsole()) {

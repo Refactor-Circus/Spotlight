@@ -22,7 +22,7 @@
         "php": "^8.5",
         "laravel/framework": "^13.46",
         "laravel/passport": "^13.12",
-        "refactor-circus/impex": "^4.0",
+        "refactor-circus/impex": "^5.0",
         "refactor-circus/keen": "^4.0",
         "refactor-circus/keystone": "^4.0",
         "refactor-circus/stretch": "^1.2"
@@ -119,7 +119,7 @@
             }
         },
         "branch-alias": {
-            "dev-main": "4.0.x-dev"
+            "dev-main": "5.0.x-dev"
         }
     },
     "config": {

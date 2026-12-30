@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Container\Container;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\DestinationsContract;
+use RefactorCircus\Spotlight\Domains\Destination\Flows\PageFlow;
 use RefactorCircus\Spotlight\Domains\Destination\Formatters\ElasticsearchFormatter;
 use RefactorCircus\Spotlight\Domains\Destination\Formatters\LogFormatter;
 use RefactorCircus\Spotlight\Domains\Destination\Formatters\SegmentFormatter;
@@ -231,6 +232,7 @@ final class DestinationRegistry implements DestinationsContract
     public function channels(): array
     {
         $policy = $this->config->get('spotlight.delivery.body_policy', 'failures');
+        $tries = $this->config->get('spotlight.delivery.tries', 5);
         $channels = [];
 
         foreach ($this->entries() as $name => $entry) {
@@ -238,6 +240,8 @@ final class DestinationRegistry implements DestinationsContract
                 'direction' => 'outbound',
                 'transport' => $this->driver($name) ?? '',
                 'body_policy' => is_string($policy) && $policy !== '' ? $policy : 'failures',
+                'flow' => PageFlow::SLUG,
+                'retry' => ['tries' => is_numeric($tries) ? max(1, (int) $tries) : 5],
                 'options' => $this->options($entry),
                 'credentials' => $this->credentials($entry),
             ];

@@ -79,7 +79,7 @@ it('starts a run keyed by the minute slot from the schedule entry', function ():
 
     spotlightScheduleEntries()['segment']->run(app());
 
-    $run = RunModel::query()->sole();
+    $run = RunModel::query()->where('flow', 'spotlight-deliver')->sole();
 
     Flows::assertCompleted($run);
     expect($run->flow)->toBe('spotlight-deliver')
@@ -100,7 +100,7 @@ it('starts one run for two starts in the same minute', function (): void {
     $second = app(DeliverySchedule::class)->start('segment');
 
     expect($second?->getKey())->toBe($first?->getKey())
-        ->and(RunModel::query()->count())->toBe(1)
+        ->and(RunModel::query()->where('flow', 'spotlight-deliver')->count())->toBe(1)
         ->and(Delivery::sentPages())->toHaveCount(1);
 });
 

@@ -18,7 +18,7 @@ use RefactorCircus\Spotlight\Tests\Fixtures\Destinations;
  * The segment driver (criteria 22 and 23): one page is POSTed to Segment's
  * /v1/batch with basic auth from the write key, split under 500 KB a
  * request, skipping events over 32 KB; anything but a 2xx is a failed
- * receipt with its status, and every page is one ledger message.
+ * result with its status, and every page is one ledger message.
  */
 
 const SEGMENT_WRITE_KEY = 'wk_live_Zebra_7f3c9a1e';
@@ -26,6 +26,7 @@ const SEGMENT_WRITE_KEY = 'wk_live_Zebra_7f3c9a1e';
 const SEGMENT_URL = 'https://api.segment.io/v1/batch';
 
 beforeEach(function (): void {
+    config()->set('spotlight.delivery.tries', 1);
     Destinations::configure([
         'segment' => ['driver' => 'segment', 'write_key' => SEGMENT_WRITE_KEY],
     ]);
@@ -44,10 +45,10 @@ function segmentBatch(Request $request): array
 it('posts a page to /v1/batch with basic auth from the write key', function (): void {
     Http::fake([SEGMENT_URL => Http::response(['success' => true])]);
 
-    $receipt = Destinations::send('segment', Destinations::events(2));
+    $message = Destinations::send('segment', Destinations::events(2));
 
-    expect($receipt->successful)->toBeTrue()
-        ->and($receipt->statusCode)->toBe(200);
+    expect($message->sent_at)->not->toBeNull()
+        ->and($message->status_code)->toBe(200);
 
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
@@ -103,7 +104,7 @@ it('splits a page so every request stays under 500 KB, in one ledger message', f
     Http::fake([SEGMENT_URL => Http::response(['success' => true])]);
     $events = Destinations::events(40, ['properties' => ['blob' => str_repeat('x', 25_000)]]);
 
-    $receipt = Destinations::send('segment', $events);
+    $message = Destinations::send('segment', $events);
 
     $sent = Http::recorded();
     $ids = [];
@@ -113,7 +114,7 @@ it('splits a page so every request stays under 500 KB, in one ledger message', f
         $ids = [...$ids, ...array_column(segmentBatch($request), 'messageId')];
     }
 
-    expect($receipt->successful)->toBeTrue()
+    expect($message->sent_at)->not->toBeNull()
         ->and(count($sent))->toBeGreaterThan(1)
         ->and($ids)->toBe($events->pluck('uuid')->all())
         ->and(Destinations::ledger('segment'))->toHaveCount(1);
@@ -125,9 +126,9 @@ it('skips and reports an event over 32 KB without failing its page', function ()
     $small = Destinations::events(1);
     $large = Destinations::events(1, ['properties' => ['blob' => str_repeat('x', 40_000)]]);
 
-    $receipt = Destinations::send('segment', $small->merge($large));
+    $message = Destinations::send('segment', $small->merge($large));
 
-    expect($receipt->successful)->toBeTrue();
+    expect($message->sent_at)->not->toBeNull();
     Http::assertSent(fn (Request $request): bool => array_column(segmentBatch($request), 'messageId') === [$small[0]->uuid]);
     Exceptions::assertReported(fn (EventTooLargeException $e): bool => $e->uuid === $large[0]->uuid
         && $e->destination === 'segment'
@@ -137,21 +138,21 @@ it('skips and reports an event over 32 KB without failing its page', function ()
 it('sends nothing when every event of a page was skipped, and still records the page', function (): void {
     Exceptions::fake();
 
-    $receipt = Destinations::send('segment', Destinations::events(1, ['properties' => ['blob' => str_repeat('x', 40_000)]]));
+    $message = Destinations::send('segment', Destinations::events(1, ['properties' => ['blob' => str_repeat('x', 40_000)]]));
 
-    expect($receipt->successful)->toBeTrue()
+    expect($message->sent_at)->not->toBeNull()
         ->and(Destinations::ledger('segment'))->toHaveCount(1);
     Http::assertNothingSent();
 });
 
-it('returns a failed receipt with the status code for any non-2xx answer', function (int $status): void {
+it('fails the message with the status code for any non-2xx answer', function (int $status): void {
     Http::fake([SEGMENT_URL => Http::response(['error' => 'nope'], $status)]);
 
-    $receipt = Destinations::send('segment', Destinations::events(1));
+    $message = Destinations::send('segment', Destinations::events(1));
     $ledger = Destinations::ledger('segment');
 
-    expect($receipt->failed())->toBeTrue()
-        ->and($receipt->statusCode)->toBe($status)
+    expect($message->failed())->toBeTrue()
+        ->and($message->status_code)->toBe($status)
         ->and($ledger)->toHaveCount(1)
         ->and($ledger[0]->status_code)->toBe($status)
         ->and($ledger[0]->error)->not->toBeNull();
@@ -166,10 +167,10 @@ it('stops at the first failed request of a split page', function (): void {
     Http::fakeSequence(SEGMENT_URL)->push(['success' => true])->push(['error' => 'busy'], 503)->push(['success' => true]);
     $events = Destinations::events(60, ['properties' => ['blob' => str_repeat('x', 25_000)]]);
 
-    $receipt = Destinations::send('segment', $events);
+    $message = Destinations::send('segment', $events);
 
-    expect($receipt->failed())->toBeTrue()
-        ->and($receipt->statusCode)->toBe(503)
+    expect($message->failed())->toBeTrue()
+        ->and($message->status_code)->toBe(503)
         ->and(Http::recorded())->toHaveCount(2)
         ->and(Destinations::ledger('segment'))->toHaveCount(1);
 });
@@ -178,11 +179,11 @@ it('records each page in the ledger on its channel, linked to the run', function
     Http::fake([SEGMENT_URL => Http::response(['success' => true])]);
     $run = Destinations::run();
 
-    $receipt = Destinations::send('segment', Destinations::events(3), $run);
+    $message = Destinations::send('segment', Destinations::events(3), $run);
     $ledger = Destinations::ledger('segment');
 
     expect($ledger)->toHaveCount(1)
-        ->and($ledger[0]->getKey())->toBe($receipt->messageId)
+        ->and($ledger[0]->getKey())->toBe($message->getKey())
         ->and($ledger[0]->transport)->toBe('segment')
         ->and($ledger[0]->endpoint)->toBe(SEGMENT_URL)
         ->and($ledger[0]->run_id)->toBe($run);
@@ -191,11 +192,42 @@ it('records each page in the ledger on its channel, linked to the run', function
 it('fails the page when the channel has no write key', function (): void {
     Destinations::configure(['segment' => ['driver' => 'segment']]);
 
-    $receipt = Destinations::send('segment', Destinations::events(1));
+    $message = Destinations::send('segment', Destinations::events(1));
 
-    expect($receipt->failed())->toBeTrue()
+    expect($message->failed())->toBeTrue()
         ->and(Destinations::ledger('segment'))->toHaveCount(1);
     Http::assertNothingSent();
+});
+
+it('never records a secret, wherever Segment or the client quotes one', function (string $policy): void {
+    config()->set('spotlight.delivery.body_policy', $policy);
+    config()->set('spotlight.delivery.tries', 2);
+    $token = 'rt_live_Quagga_55d0';
+    Destinations::configure(['segment' => [
+        'driver' => 'segment', 'write_key' => SEGMENT_WRITE_KEY, 'regulations_token' => $token, 'workspace' => 'acme',
+    ]]);
+    $quoting = 'bad key '.SEGMENT_WRITE_KEY.', sent Basic '.base64_encode(SEGMENT_WRITE_KEY.':').' and Bearer '.$token;
+    Http::fakeSequence(SEGMENT_URL)->push($quoting, 503)->push($quoting, 200);
+
+    $message = Destinations::send('segment', Destinations::events(1));
+    $raw = Destinations::rawLedger();
+
+    expect($message->sent_at)->not->toBeNull()
+        // The first attempt's error is kept on the run's step.
+        ->and($raw)->toContain('Segment answered 503.')
+        ->and($raw)->not->toContain(SEGMENT_WRITE_KEY)
+        ->and($raw)->not->toContain(base64_encode(SEGMENT_WRITE_KEY.':'))
+        ->and($raw)->not->toContain($token)
+        ->and($message->response_preview)->toBeNull();
+})->with(['all', 'failures']);
+
+it('does not send again a page Segment refused as it is', function (): void {
+    config()->set('spotlight.delivery.tries', 3);
+    Destinations::configure(['segment' => ['driver' => 'segment', 'write_key' => SEGMENT_WRITE_KEY]]);
+    Http::fake([SEGMENT_URL => Http::response(['error' => 'malformed'], 400)]);
+
+    expect(Destinations::send('segment', Destinations::events(1))->failed())->toBeTrue();
+    Http::assertSentCount(1);
 });
 
 it('never puts the write key in a ledger row or a reported exception', function (): void {

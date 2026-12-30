@@ -113,8 +113,8 @@ it('asks Elasticsearch to delete the user\'s documents by userType and userId, r
         ->and($calls)->toHaveCount(1)
         ->and($calls[0][0]['index'])->toBe('tracked-events')
         ->and($calls[0][0]['body']['query'])->toBe(['bool' => ['filter' => [
-            ['bool' => ['should' => [['term' => ['userId' => '7']], ['term' => ['userId.keyword' => '7']]], 'minimum_should_match' => 1]],
-            ['bool' => ['should' => [['term' => ['userType' => 'user']], ['term' => ['userType.keyword' => 'user']]], 'minimum_should_match' => 1]],
+            ['bool' => ['should' => [['terms' => ['userId' => ['7']]], ['terms' => ['userId.keyword' => ['7']]]], 'minimum_should_match' => 1]],
+            ['bool' => ['should' => [['terms' => ['userType' => ['user']]], ['terms' => ['userType.keyword' => ['user']]]], 'minimum_should_match' => 1]],
         ]]])
         ->and($ledger)->toHaveCount(1)
         ->and($ledger[0]->transport)->toBe('elasticsearch')

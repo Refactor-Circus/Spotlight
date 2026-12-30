@@ -38,11 +38,11 @@ function spotlightLogHandler(): TestHandler
 it('writes the page to the configured log channel', function (): void {
     $events = Destinations::events(2, ['event' => 'Product Viewed']);
 
-    $receipt = Destinations::send('audit', $events);
+    $message = Destinations::send('audit', $events);
 
     $records = spotlightLogHandler()->getRecords();
 
-    expect($receipt->successful)->toBeTrue()
+    expect($message->sent_at)->not->toBeNull()
         ->and($records)->toHaveCount(1)
         ->and($records[0]->message)->toContain('spotlight.audit')
         ->and($records[0]->context['payload']['events'] ?? null)->toHaveCount(2)
@@ -53,12 +53,24 @@ it('writes the page to the configured log channel', function (): void {
 it('records each page in the ledger on its channel, linked to the run', function (): void {
     $run = Destinations::run();
 
-    $receipt = Destinations::send('audit', Destinations::events(1), $run);
+    $message = Destinations::send('audit', Destinations::events(1), $run);
     $ledger = Destinations::ledger('audit');
 
     expect($ledger)->toHaveCount(1)
-        ->and($ledger[0]->getKey())->toBe($receipt->messageId)
+        ->and($ledger[0]->getKey())->toBe($message->getKey())
         ->and($ledger[0]->transport)->toBe('log')
         ->and($ledger[0]->endpoint)->toBe('log://spotlight-test')
         ->and($ledger[0]->run_id)->toBe($run);
+});
+
+it('records why the log could not be written, without the page Monolog quotes', function (): void {
+    config()->set('spotlight.delivery.tries', 1);
+    config()->set('logging.channels.spotlight-broken', ['driver' => 'single', 'path' => '/dev/null/spotlight.log']);
+    Destinations::configure(['audit' => ['driver' => 'log', 'channel' => 'spotlight-broken']]);
+
+    $message = Destinations::send('audit', Destinations::events(1, ['properties' => ['coupon' => 'MARKER-7731']]));
+
+    expect($message->failed())->toBeTrue()
+        ->and($message->error['message'])->not->toBe('')
+        ->and(Destinations::rawLedger())->not->toContain('MARKER-7731');
 });

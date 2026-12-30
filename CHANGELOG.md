@@ -2,6 +2,29 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v4.0.1...HEAD)
 
+Event pages are sent from the queue, and count as delivered only once they have arrived. See [UPGRADE.md](UPGRADE.md).
+
+### Breaking
+
+- Requires `refactor-circus/impex` `^5.0`, which queues every outbound send. `main` is aliased as `5.0.x-dev`.
+- Custom transports implement Impex 5's `Transport`: `endpoint()`, and a `send()` that returns a `TransportResult` and records nothing.
+- `ForgetsUsers::forget()` takes the user's ids at the destination, from the new `userIds()`, and returns the new `ForgetResult` instead of Impex's `Receipt`.
+- A destination's formatter runs at each attempt to send a page, not once when the page is cut.
+- A page kept in Impex's ledger by Spotlight 4 can't be replayed from there. Use `spotlight:replay`.
+- `spotlight.delivery.tries` is the page's channel retry, spaced by `impex.outbound.retry.backoff`. A delivery run stays unfinished while a page is being retried.
+
+### Added
+
+- The `spotlight-page` flow on every destination's channel, which sends one page, with capture off, and then tells the delivery run.
+- The `spotlight-forget-again` flow, which asks a destination a second time to forget a user when a page may have been on its way to it.
+
+### Changed
+
+- Impex holds a page as event ids, not events. A forgotten or pruned event is in no later attempt, whether a retry, a queued page, the next run or a replay from Impex's message page.
+- The built-in transports record a failure by its status and type, no longer with the destination's answer or a refused document's reason, which may quote an event.
+- A page Segment refuses as it is (400, 413, 415 or 422) is not sent again by the same run.
+- Elasticsearch, Segment and log errors are scrubbed of credentials before Impex records them, on the page's message and on its run.
+
 ## [v4.0.1](https://github.com/Refactor-Circus/Spotlight/compare/v4.0.0...v4.0.1) - 2026-12-30
 
 Released as v4.0.1, a patch release with no change for consumers.

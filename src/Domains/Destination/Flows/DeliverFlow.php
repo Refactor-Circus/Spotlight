@@ -7,6 +7,7 @@ namespace RefactorCircus\Spotlight\Domains\Destination\Flows;
 use Illuminate\Contracts\Config\Repository as Config;
 use RefactorCircus\Impex\Domains\Flow\Support\Flow;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\AdvanceCursorAction;
+use RefactorCircus\Spotlight\Domains\Destination\Actions\CheckPagesAction;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\ClaimWindowAction;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\SendTrackedEventPageAction;
 use RefactorCircus\Spotlight\Domains\Destination\Batch\TrackedEventPageSource;
@@ -16,13 +17,16 @@ use RefactorCircus\Spotlight\Domains\Destination\Batch\TrackedEventPageSource;
  *
  * 1. ClaimWindowAction records the window `(from, to]`, so a replayed drive
  *    never computes another.
- * 2. A batch of TrackedEventPageSource pages, each sent by
- *    SendTrackedEventPageAction, retried up to `delivery.tries`, with no
- *    page allowed to fail.
- * 3. On a live run, AdvanceCursorAction moves the destination's cursor to
- *    `to`. It is reached only when every page was sent: a failed run leaves
- *    the cursor, and the next run sends the same window again, which is
- *    safe because destinations dedupe on the event's uuid.
+ * 2. A batch of TrackedEventPageSource pages, each handed to the
+ *    destination's channel by SendTrackedEventPageAction. The channel sends
+ *    each from a run of its own (PageFlow), up to `delivery.tries` times.
+ * 3. It waits, holding no worker, until every page has arrived. The last
+ *    page to arrive wakes it; it also looks for itself now and then, which
+ *    is how it learns of a page that failed.
+ * 4. On a live run, AdvanceCursorAction moves the destination's cursor to
+ *    `to`. It is reached only when every page has arrived: a failed run
+ *    leaves the cursor, and the next run sends the same window again, which
+ *    is safe because destinations dedupe on the event's uuid.
  *
  * `$window` is null for a live run, started by the schedule. For a replay
  * it is the replay's filter (`since`, `until`, `event`, `user`): the run
@@ -31,6 +35,17 @@ use RefactorCircus\Spotlight\Domains\Destination\Batch\TrackedEventPageSource;
 final class DeliverFlow extends Flow
 {
     public const string SLUG = 'spotlight-deliver';
+
+    /**
+     * The signal that every page of the run has arrived.
+     */
+    public const string PAGES_ARRIVED = 'spotlight.pages-arrived';
+
+    /**
+     * How long to wait to be woken before looking again, in seconds, the
+     * last repeating.
+     */
+    private const array LOOK_AGAIN = [60, 120, 240, 480, 900];
 
     /**
      * How many pages the source cuts each time Impex asks it for work.
@@ -58,6 +73,8 @@ final class DeliverFlow extends Flow
                 ->allowFailures(0)
                 ->run();
 
+            $this->awaitPages($destination);
+
             $pages = is_numeric($summary['total'] ?? null) ? (int) $summary['total'] : 0;
 
             if ($window === null) {
@@ -72,6 +89,22 @@ final class DeliverFlow extends Flow
             'pages' => $pages,
             'replay' => $window !== null,
         ];
+    }
+
+    /**
+     * Wait until every page handed over has arrived; a page that failed
+     * fails the run.
+     */
+    private function awaitPages(string $destination): void
+    {
+        $runId = (string) $this->context()->run->getKey();
+        $looks = 0;
+
+        while ($this->action(CheckPagesAction::class, $destination, $runId)->run() !== true) {
+            $this->signal(self::PAGES_ARRIVED)
+                ->timeoutAfter(self::LOOK_AGAIN[min($looks++, count(self::LOOK_AGAIN) - 1)])
+                ->wait();
+        }
     }
 
     /**

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Exceptions;
-use RefactorCircus\Impex\Domains\Channel\Data\Receipt;
 use RefactorCircus\Impex\Domains\Channel\Exceptions\ChannelUnavailableException;
+use RefactorCircus\Impex\Domains\Message\Models\MessageModel;
 use RefactorCircus\Spotlight\Database\Factories\TrackedEventFactory;
 use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
 use RefactorCircus\Spotlight\Tests\Fixtures\Destinations;
@@ -17,10 +17,10 @@ use RefactorCircus\Stretch\Exceptions\StretchException;
  * The elasticsearch driver (criteria 22 and 24): one page is one Stretch
  * bulk() call of index operations into the configured index, each with the
  * event's uuid as `_id`, so a resent page overwrites rather than duplicates.
- * It records each page in Impex's ledger itself.
  */
 
 beforeEach(function (): void {
+    config()->set('spotlight.delivery.tries', 1);
     Destinations::configure([
         'search' => ['driver' => 'elasticsearch', 'index' => 'tracked-events'],
     ]);
@@ -45,11 +45,11 @@ it('sends a page as one bulk call of index operations with the uuid as _id', fun
     ]);
     $second = TrackedEventFactory::new()->forUser($user)->createOne(['event' => 'Product Viewed']);
 
-    $receipt = Destinations::send('search', collect([$first, $second]));
+    $message = Destinations::send('search', collect([$first, $second]));
 
     $calls = stretchClient()->calls('bulk');
 
-    expect($receipt->successful)->toBeTrue()
+    expect($message->sent_at)->not->toBeNull()
         ->and($calls)->toHaveCount(1);
 
     $params = $calls[0][0];
@@ -73,55 +73,66 @@ it('sends a page as one bulk call of index operations with the uuid as _id', fun
 it('records each page in the ledger on its channel, linked to the run', function (): void {
     $run = Destinations::run();
 
-    $receipt = Destinations::send('search', Destinations::events(3), $run);
+    $message = Destinations::send('search', Destinations::events(3), $run);
     $ledger = Destinations::ledger('search');
 
     expect($ledger)->toHaveCount(1)
-        ->and($ledger[0]->getKey())->toBe($receipt->messageId)
+        ->and($ledger[0]->getKey())->toBe($message->getKey())
         ->and($ledger[0]->transport)->toBe('elasticsearch')
         ->and($ledger[0]->endpoint)->toBe('elasticsearch://default/tracked-events/_bulk')
         ->and($ledger[0]->run_id)->toBe($run)
         ->and($ledger[0]->error)->toBeNull();
 });
 
-it('returns a failed receipt when Elasticsearch refuses a document', function (): void {
+it('fails the message when Elasticsearch refuses a document', function (): void {
     stretchClient()->respond('bulk', ['errors' => true, 'items' => [
-        ['index' => ['_id' => 'x', 'status' => 400, 'error' => ['type' => 'mapper_parsing_exception', 'reason' => 'bad field']]],
+        ['index' => ['_id' => 'x', 'status' => 400, 'error' => ['type' => 'mapper_parsing_exception', 'reason' => "failed to parse field [properties.zip] of type [long]. Preview of field's value: 'MARKER-7731'", 'caused_by' => ['reason' => 'For input string: "MARKER-7731"']]]],
     ]]);
 
-    $receipt = Destinations::send('search', Destinations::events(1));
+    $message = Destinations::send('search', Destinations::events(1));
 
-    expect($receipt->failed())->toBeTrue()
-        ->and(json_encode($receipt->error))->toContain('mapper_parsing_exception')
+    expect($message->failed())->toBeTrue()
+        ->and(json_encode($message->error))->toContain('mapper_parsing_exception')
+        ->and(json_encode($message->error))->toContain('properties.zip')
+        ->and(Destinations::rawLedger())->not->toContain('MARKER-7731')
         ->and(Destinations::ledger('search'))->toHaveCount(1);
 });
 
-it('returns a failed receipt and records it when the bulk call throws', function (): void {
+it('fails the message when the bulk call throws', function (): void {
     stretchClient()->respond('bulk', new StretchException('Bulk operation failed: No alive nodes found in your cluster'));
 
-    $receipt = Destinations::send('search', Destinations::events(1));
+    $message = Destinations::send('search', Destinations::events(1));
     $ledger = Destinations::ledger('search');
 
-    expect($receipt->failed())->toBeTrue()
+    expect($message->failed())->toBeTrue()
         ->and($ledger)->toHaveCount(1)
         ->and($ledger[0]->error)->not->toBeNull();
+});
+
+it('records an answer by its status and types, never the request it quotes', function (): void {
+    stretchClient()->respond('bulk', new StretchException('Bulk operation failed: 400 Bad Request: {"error":{"type":"illegal_argument_exception","reason":"near MARKER-7731"}}', 400));
+
+    $message = Destinations::send('search', Destinations::events(1));
+
+    expect($message->error['message'])->toBe('Elasticsearch answered 400 (illegal_argument_exception).')
+        ->and(Destinations::rawLedger())->not->toContain('MARKER-7731');
 });
 
 it('never puts the connection userinfo in a ledger row or a reported exception', function (): void {
     Exceptions::fake();
     stretchClient()->respond('bulk', new StretchException('Bulk operation failed: could not reach https://elastic:Hunter2_Secret@es.internal:9200/_bulk'));
 
-    $receipt = Destinations::send('search', Destinations::events(1));
+    $message = Destinations::send('search', Destinations::events(1));
 
-    expect(json_encode($receipt->error))->not->toContain('Hunter2_Secret')
+    expect(json_encode($message->error))->not->toContain('Hunter2_Secret')
         ->and(Destinations::rawLedger())->not->toContain('Hunter2_Secret');
     Exceptions::assertNotReported(fn (Throwable $e): bool => str_contains($e->getMessage(), 'Hunter2_Secret'));
 });
 
 it('makes no bulk call for an empty page', function (): void {
-    $receipt = Destinations::send('search', collect());
+    $message = Destinations::send('search', collect());
 
-    expect($receipt->successful)->toBeTrue()
+    expect($message->sent_at)->not->toBeNull()
         ->and(stretchClient()->calls('bulk'))->toBe([])
         ->and(Destinations::ledger('search'))->toHaveCount(1);
 });
@@ -129,6 +140,6 @@ it('makes no bulk call for an empty page', function (): void {
 it('refuses a channel with no index', function (): void {
     Destinations::configure(['search' => ['driver' => 'elasticsearch']]);
 
-    expect(fn (): Receipt => Destinations::send('search', Destinations::events(1)))
+    expect(fn (): MessageModel => Destinations::send('search', Destinations::events(1)))
         ->toThrow(ChannelUnavailableException::class);
 });

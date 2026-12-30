@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace RefactorCircus\Spotlight\Tests\Fixtures;
 
 use Illuminate\Support\Collection;
-use RefactorCircus\Impex\Domains\Channel\Data\OutboundMessage;
-use RefactorCircus\Impex\Domains\Channel\Data\Receipt;
 use RefactorCircus\Impex\Domains\Message\Models\MessageModel;
 use RefactorCircus\Impex\Domains\Run\Enums\RunStatus;
 use RefactorCircus\Impex\Domains\Run\Enums\RunTrigger;
@@ -16,6 +14,7 @@ use RefactorCircus\Impex\Support\Tables as ImpexTables;
 use RefactorCircus\Spotlight\Database\Factories\TrackedEventFactory;
 use RefactorCircus\Spotlight\Domains\Destination\DestinationServiceProvider;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
+use RefactorCircus\Spotlight\Domains\Destination\Services\PageBuilder;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 
 /**
@@ -60,29 +59,20 @@ final class Destinations
     }
 
     /**
-     * Format a page with the destination's formatter and send it through
-     * its Impex channel, as a delivery run does.
+     * Send a page through the destination's Impex channel, as a delivery run
+     * does, on the sync queue. Answers
+     * with the ledger message, which holds what came of it.
      *
      * @param  Collection<int, TrackedEventModel>  $events
      */
-    public static function send(string $destination, Collection $events, ?string $runId = null): Receipt
+    public static function send(string $destination, Collection $events, ?string $runId = null): MessageModel
     {
-        $registry = app(DestinationRegistry::class);
-        $message = $registry->resolve($destination)->format($events);
+        config()->set('queue.default', 'sync');
 
-        if ($runId !== null) {
-            $message = new OutboundMessage(
-                body: $message->body,
-                headers: $message->headers,
-                endpoint: $message->endpoint,
-                method: $message->method,
-                id: $message->id,
-                idempotencyKey: $message->idempotencyKey,
-                links: ['run_id' => $runId],
-            );
-        }
-
-        return Impex::send($registry->channel($destination), $message);
+        return MessageModel::query()->findOrFail(Impex::send(
+            app(DestinationRegistry::class)->channel($destination),
+            PageBuilder::reference(array_values($events->map(fn (TrackedEventModel $event): int => $event->id)->all()), $runId),
+        )->messageId);
     }
 
     /**
@@ -117,11 +107,16 @@ final class Destinations
     }
 
     /**
-     * Every ledger row as the database holds it, to prove a value never
-     * reached any column.
+     * Every row Impex keeps of messages and the runs that sent them, as the
+     * database holds it, to prove a value never reached any column.
      */
     public static function rawLedger(): string
     {
-        return (string) json_encode(MessageModel::query()->getConnection()->table(ImpexTables::name('messages'))->get()->all());
+        $db = MessageModel::query()->getConnection();
+
+        return (string) json_encode(array_map(
+            fn (string $table): array => $db->table(ImpexTables::name($table))->get()->all(),
+            ['messages', 'runs', 'run_steps', 'artifacts', 'batches', 'batch_items', 'timers', 'signals'],
+        ), JSON_UNESCAPED_SLASHES);
     }
 }

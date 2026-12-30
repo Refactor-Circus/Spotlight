@@ -47,12 +47,12 @@ it('formats and sends through a custom formatter and an Impex transport of the s
     ]);
 
     $formatter = app(DestinationRegistry::class)->resolve('hooks');
-    $receipt = Destinations::send('hooks', Destinations::events(2, ['event' => 'Cart Viewed']));
+    $message = Destinations::send('hooks', Destinations::events(2, ['event' => 'Cart Viewed']));
 
     expect($formatter)->toBeInstanceOf(WebhookFormatter::class)
         ->and($formatter instanceof WebhookFormatter ? $formatter->destination : null)->toBe('hooks')
         ->and($formatter instanceof WebhookFormatter ? $formatter->options : null)->toBe(['url' => 'https://hooks.test/spotlight', 'flavour' => 'mint'])
-        ->and($receipt->successful)->toBeTrue()
+        ->and($message->sent_at)->not->toBeNull()
         ->and(Destinations::ledger('hooks'))->toHaveCount(1);
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://hooks.test/spotlight'
