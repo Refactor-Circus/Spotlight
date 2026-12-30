@@ -61,8 +61,6 @@ it('sources every suite package from its vcs repository', function (): void {
         ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Impex.git'],
         ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Keen.git'],
         ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Keystone.git'],
-        ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Ringside.git'],
-        ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Standards.git'],
         ['type' => 'vcs', 'url' => 'https://github.com/Refactor-Circus/Stretch.git'],
     ]);
 });
@@ -91,10 +89,8 @@ it('runs analysis, the linter, type coverage and pest in composer test', functio
         ->and(array_values((array) $scripts['analyse']))->toBe(['vendor/bin/phpstan analyse']);
 });
 
-it('takes ringside and the shared standards as dev dependencies', function (): void {
+it('keeps keen and guardian out of its dev dependencies', function (): void {
     expect((array) composerManifest()['require-dev'])
-        ->toHaveKey('refactor-circus/ringside', 'dev-main')
-        ->toHaveKey('refactor-circus/standards', 'dev-main')
         ->not->toHaveKey('refactor-circus/keen')
         ->not->toHaveKey('refactor-circus/guardian');
 });
@@ -110,8 +106,8 @@ it('registers the provider and the Spotlight facade with laravel', function (): 
     ]);
 });
 
-it('checks ring master and the client package in ci', function (): void {
-    expect(workflowJob('tests'))->toContain('vendor/bin/ringside check');
+it('checks the client package in ci', function (): void {
+    expect(workflowJob('tests'))->not->toContain('ringside');
 
     $client = workflowJob('client');
 
