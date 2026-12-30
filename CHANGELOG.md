@@ -1,6 +1,15 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v4.0.0...HEAD)
+## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v4.0.1...HEAD)
+
+## [v4.0.1](https://github.com/Refactor-Circus/Spotlight/compare/v4.0.0...v4.0.1) - 2026-12-30
+
+Released as v4.0.1, a patch release with no change for consumers.
+
+### Changed
+
+- Development tooling: the agent workflow plugin and its shared standards package are no longer dev dependencies (`require-dev`, the Composer repositories and plugins, CI, `.gitignore` and the agent hooks), and `AGENTS.md` points only at the package's own standards in `docs/agent/`.
+- The old agent spec records under `docs/agent/specs/` are removed; git history keeps them.
 
 ## [v4.0.0](https://github.com/Refactor-Circus/Spotlight/compare/v3.1.0...v4.0.0) - 2026-12-21
 
@@ -21,13 +30,15 @@ Released as v4.0.0, a major release.
 ### Upgrading
 
 - **New installs**: `php artisan vendor:publish --tag="spotlight-migrations"` and `php artisan vendor:publish --tag="keen-migrations"`, then `php artisan migrate`.
+  
 - **Hosts that already ran the migration from the package** must not run `vendor:publish --tag="spotlight-migrations"`: it re-dates the file, and `migrate` would then try to create tables that already exist. Copy it with its original name instead, so the `migrations` table still matches it:
-
+  
   ```bash
   cp vendor/refactor-circus/spotlight/database/migrations/*.php database/migrations/
+  
   ```
-
 - **Hosts that already ran Keen's migrations from the package** follow Keen's "Upgrading to v3.1.0" instead of publishing `keen-migrations`: they copy Keen's migrations by their original names, the same way.
+  
 
 ## [v3.0.3](https://github.com/Refactor-Circus/Spotlight/compare/v3.0.2...v3.0.3) - 2026-12-10
 
