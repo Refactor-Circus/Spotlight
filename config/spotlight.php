@@ -255,7 +255,8 @@ return [
     |                 skipped. 30 seconds by default.
     | max_per_run:    The most events one run delivers to a destination; the
     |                 rest wait for the next run.
-    | tries:          Attempts per page before the run fails. A failed run
+    | tries:          Attempts per page before the run fails, spaced by
+    |                 "impex.outbound.retry.backoff". A failed run
     |                 leaves the destination's cursor, so the next run sends
     |                 the same events again.
     | body_policy:    Which page bodies Impex's ledger keeps for Spotlight's

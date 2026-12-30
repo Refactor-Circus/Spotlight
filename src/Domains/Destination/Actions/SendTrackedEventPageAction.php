@@ -6,7 +6,6 @@ namespace RefactorCircus\Spotlight\Domains\Destination\Actions;
 
 use RefactorCircus\Impex\Domains\Channel\Data\OutboundMessage;
 use RefactorCircus\Impex\Impex;
-use RefactorCircus\Spotlight\Domains\Destination\Exceptions\PageNotSentException;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
 use RefactorCircus\Spotlight\Domains\Destination\Support\PageQuery;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
@@ -14,18 +13,19 @@ use RefactorCircus\Spotlight\Exceptions\UnknownDestinationException;
 use RefactorCircus\Spotlight\Support\Reentrancy;
 
 /**
- * Sends one page of a delivery run: the batch item's action.
+ * Hands one page of a delivery run to Impex: the batch item's action.
  *
  * An Impex action, not a Keystone one (Impex resolves it and calls its
  * public execute() with the item's payload). It loads the page's events by
  * their id bounds and the filters that cut the page, formats them with the
  * destination's formatter and sends the message through the destination's
  * Impex channel, `spotlight.{name}`, with the run id in its links, so the
- * transport records the page in Impex's ledger against the run.
+ * page is in Impex's ledger against the run.
  *
- * A failed receipt throws, so Impex retries the page up to
- * `delivery.tries`. Capture is off while it works: a formatter or
- * transport that tracks cannot loop.
+ * Impex has then accepted the page, not delivered it: the channel's flow,
+ * PageFlow, sends it from a run of its own. The page's key makes a retried
+ * item find the page it already handed over. Capture is off while it works:
+ * a formatter that tracks cannot loop.
  */
 final class SendTrackedEventPageAction
 {
@@ -37,9 +37,8 @@ final class SendTrackedEventPageAction
 
     /**
      * @param  array<string, mixed>  $page  the batch item's payload
-     * @return array{sent: int, message_id: string|null}
+     * @return array{sent: int, message_id: string|null} the events in the page, and its ledger message
      *
-     * @throws PageNotSentException when the transport did not deliver it
      * @throws UnknownDestinationException when the destination has no formatter
      */
     public function execute(array $page): array
@@ -84,13 +83,9 @@ final class SendTrackedEventPageAction
             endpoint: $message->endpoint,
             method: $message->method,
             id: $message->id,
-            idempotencyKey: $message->idempotencyKey,
+            idempotencyKey: $runId === null ? $message->idempotencyKey : "{$runId}:{$fromId}-{$toId}",
             links: [...$message->links, 'run_id' => $runId],
         ));
-
-        if ($receipt->failed()) {
-            throw PageNotSentException::forPage($destination, $fromId, $toId, $receipt);
-        }
 
         return ['sent' => $events->count(), 'message_id' => $receipt->messageId];
     }

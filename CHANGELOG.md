@@ -2,6 +2,24 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v4.0.1...HEAD)
 
+Event pages are sent from the queue, and count as delivered only once they have arrived. See [UPGRADE.md](UPGRADE.md).
+
+### Breaking
+
+- Requires `refactor-circus/impex` `^5.0`, which queues every outbound send. `main` is aliased as `5.0.x-dev`.
+- Custom transports implement Impex 5's `Transport`: `endpoint()`, and a `send()` that returns a `TransportResult` and records nothing.
+- `ForgetsUsers::forget()` returns the new `ForgetResult` instead of Impex's `Receipt`.
+- `spotlight.delivery.tries` is the page's channel retry, spaced by `impex.outbound.retry.backoff`. A delivery run stays unfinished while a page is being retried.
+
+### Added
+
+- The `spotlight-page` flow on every destination's channel, which sends one page, with capture off, and then tells the delivery run.
+
+### Changed
+
+- A page Segment refuses as it is (400, 413, 415 or 422) is not sent again by the same run.
+- Elasticsearch, Segment and log errors are scrubbed of credentials before Impex records them, on the page's message and on its run.
+
 ## [v4.0.1](https://github.com/Refactor-Circus/Spotlight/compare/v4.0.0...v4.0.1) - 2026-12-30
 
 Released as v4.0.1, a patch release with no change for consumers.

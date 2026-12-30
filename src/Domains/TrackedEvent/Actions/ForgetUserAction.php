@@ -37,7 +37,8 @@ use Throwable;
  *
  * Impex's ledger and batch tables are not edited: the ledger may hold a
  * failed page's body under the default `failures` body policy, and is
- * pruned by Impex's own retention.
+ * pruned by Impex's own retention. A page already handed to Impex when the
+ * user is forgotten is still sent, with their events in it.
  */
 final class ForgetUserAction extends Action
 {
@@ -121,13 +122,13 @@ final class ForgetUserAction extends Action
         }
 
         try {
-            $receipt = $transport->forget($channel, $data->userType, $data->userId);
+            $result = $transport->forget($channel, $data->userType, $data->userId);
         } catch (Throwable $e) {
             report($e);
 
             return ForgottenUser::FAILED;
         }
 
-        return $receipt->successful ? ForgottenUser::FORGOTTEN : ForgottenUser::FAILED;
+        return $result->forgotten ? ForgottenUser::FORGOTTEN : ForgottenUser::FAILED;
     }
 }

@@ -21,9 +21,9 @@ Use this skill when a Laravel application or package needs product analytics wit
 
 ### 1. Install and run the scheduler
 
-- `composer require refactor-circus/spotlight`; it builds on Keystone, Keen and Impex 4 and requires Impex (delivery), Keen (audits replay, prune and forget; Spotlight serves the history through it), Stretch (Elasticsearch) and Laravel Passport (`auth:api` on the JSON API).
+- `composer require refactor-circus/spotlight`; it builds on Keystone and Keen 4 and Impex 5, and requires Impex (delivery), Keen (audits replay, prune and forget; Spotlight serves the history through it), Stretch (Elasticsearch) and Laravel Passport (`auth:api` on the JSON API).
 - `php artisan vendor:publish --tag="spotlight-config"`, `php artisan vendor:publish --tag="spotlight-migrations"` (or `--tag="spotlight"`), `php artisan vendor:publish --tag="keen-migrations"` (Keen 3.1+ no longer loads its migrations, so its audit tables exist only once published), then `php artisan migrate`. Spotlight never loads its migration from the package; the host must publish it.
-- Run a queue worker and Laravel's scheduler (`php artisan schedule:run` every minute). Spotlight schedules one delivery entry per destination, and Impex schedules its sweep, `impex:tick`. Without the scheduler nothing is ever delivered.
+- Run a queue worker and Laravel's scheduler (`php artisan schedule:run` every minute). Spotlight schedules one delivery entry per destination, and Impex schedules its sweep, `impex:tick`. Without the scheduler nothing is ever delivered. A delivery run waits, unfinished, until Impex has sent its pages, each from its own `spotlight-page` run; read a page's outcome from its ledger message.
 - Fresh installs deliver nowhere (`spotlight.destinations` is empty) and accept no client events (`spotlight.client.events` is empty).
 
 ### 2. Pick how each event is tracked
@@ -38,8 +38,8 @@ Use this skill when a Laravel application or package needs product analytics wit
 
 - Each `spotlight.destinations` entry becomes the Impex outbound channel `spotlight.{name}`: `driver` (`segment`, `elasticsearch`, `log` or a custom one), `events` (`*`, exact names, `Prefix*`), `schedule` (cron, every minute by default) and `batch_size`.
 - Secrets go only in secret keys, which land in the channel's credentials: the built-in `write_key` and `regulations_token`, keys listed in `spotlight.delivery.secret_keys` (empty by default), and keys a driver names to `Spotlight::extend()`. Every other key (`index`, `connection`, `workspace`, `channel`, `user_key`, a custom `url`) lands in the channel's options, which Impex's `describe()`, API and MCP show.
-- Tune delivery with `spotlight.delivery`: `settle_seconds` (the settle window, 30), `max_per_run`, `tries`, `body_policy` (`failures` by default: the ledger keeps only failed page bodies) and `secret_keys`.
-- For a custom destination, register a formatter implementing `RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination` with `Spotlight::extend('name', Formatter::class, ['api_key'])` (the third argument, optional, names the driver's secret keys) and a transport of the same name with `Impex::transports()->extend()`; the transport reads secrets from `$channel->credentials`. `Spotlight::destinations()` returns the destination registry.
+- Tune delivery with `spotlight.delivery`: `settle_seconds` (the settle window, 30), `max_per_run`, `tries`, `body_policy` (`failures` by default: once a page is sent or given up, the ledger keeps only failed page bodies) and `secret_keys`.
+- For a custom destination, register a formatter implementing `RefactorCircus\Spotlight\Domains\Destination\Contracts\Destination` with `Spotlight::extend('name', Formatter::class, ['api_key'])` (the third argument, optional, names the driver's secret keys) and a transport of the same name with `Impex::transports()->extend()`; the transport reads secrets from `$channel->credentials`. The transport's `send()` returns Impex's `TransportResult` and `endpoint()` names the target; Impex records both, so catch exceptions and scrub secrets from their messages. `Spotlight::destinations()` returns the destination registry.
 
 ### 4. Operate it
 

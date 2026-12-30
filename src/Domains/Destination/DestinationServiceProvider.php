@@ -12,6 +12,7 @@ use RefactorCircus\Impex\Domains\Flow\Services\FlowRegistry;
 use RefactorCircus\Keystone\Support\ServiceProvider;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\DestinationsContract;
 use RefactorCircus\Spotlight\Domains\Destination\Flows\DeliverFlow;
+use RefactorCircus\Spotlight\Domains\Destination\Flows\PageFlow;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DeliverySchedule;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
 use RefactorCircus\Spotlight\Domains\Destination\Transports\ElasticsearchTransport;
@@ -60,6 +61,7 @@ final class DestinationServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(FlowRegistry::class, function (FlowRegistry $flows): void {
             $flows->register(DeliverFlow::SLUG, DeliverFlow::class);
+            $flows->register(PageFlow::SLUG, PageFlow::class);
         });
 
         if ($this->app->runningInConsole()) {

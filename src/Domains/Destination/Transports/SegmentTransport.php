@@ -13,10 +13,11 @@ use Illuminate\Http\Client\Response;
 use RefactorCircus\Impex\Domains\Channel\Contracts\Transport;
 use RefactorCircus\Impex\Domains\Channel\Data\ChannelConfig;
 use RefactorCircus\Impex\Domains\Channel\Data\OutboundMessage;
-use RefactorCircus\Impex\Domains\Channel\Data\Receipt;
+use RefactorCircus\Impex\Domains\Channel\Data\TransportResult;
 use RefactorCircus\Impex\Domains\Message\Enums\Direction;
 use RefactorCircus\Impex\Domains\Message\Services\MessageRecorder;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\ForgetsUsers;
+use RefactorCircus\Spotlight\Domains\Destination\Data\ForgetResult;
 use RefactorCircus\Spotlight\Domains\Destination\Formatters\SegmentFormatter;
 use RefactorCircus\Spotlight\Domains\Destination\Support\SecretScrubber;
 use stdClass;
@@ -29,10 +30,10 @@ use Throwable;
  * A page larger than Segment's 500 KB is split across requests, sent in
  * order; the first that fails stops the page, and the page is sent again
  * whole on retry (Segment drops repeats by messageId). Any answer outside
- * 2xx is a failed receipt with its status code, never an exception, so
- * Impex retries the page. The page is recorded once in Impex's ledger,
- * whatever the number of requests, and neither the write key nor the
- * Authorization header is ever recorded.
+ * 2xx is a failed result with its status code, never an exception, so Impex
+ * retries the page, unless Segment refused the page itself. Impex records
+ * the page once, whatever the number of requests, with what this reports:
+ * the write key and the Authorization header are never in it.
  *
  * It can also forget a user (D-017), through Segment's Public API, when the
  * destination has a `regulations_token` and a `workspace`.
@@ -50,6 +51,12 @@ final class SegmentTransport implements ForgetsUsers, Transport
      * Stop collecting the user's data and delete what Segment holds.
      */
     public const string REGULATION = 'SUPPRESS_WITH_DELETE';
+
+    /**
+     * The answers that refuse the page itself, which sending it again cannot
+     * change: as Impex's own http transport.
+     */
+    private const array REFUSED = [400, 413, 415, 422];
 
     public function __construct(
         private readonly Http $http,
@@ -74,7 +81,7 @@ final class SegmentTransport implements ForgetsUsers, Transport
      * under: their `user_key` attribute, when the destination sets one and
      * the user still exists, and their stored key. The request is recorded
      * in Impex's ledger on the channel, without the token. Any answer
-     * outside 2xx is a failed receipt with its status code.
+     * outside 2xx is a failed result with its status code.
      *
      * Segment's regulations name userIds only, with no user type: when two
      * user types share a key, forgetting one also forgets the other's data
@@ -82,7 +89,7 @@ final class SegmentTransport implements ForgetsUsers, Transport
      * forgot a user; a `user_key` that is unique across user types (such as
      * an email) avoids it.
      */
-    public function forget(ChannelConfig $channel, string $userType, string $userKey, array $links = []): Receipt
+    public function forget(ChannelConfig $channel, string $userType, string $userKey, array $links = []): ForgetResult
     {
         $token = $this->secret($channel, 'regulations_token');
         $body = $this->encode([
@@ -113,8 +120,7 @@ final class SegmentTransport implements ForgetsUsers, Transport
             $error = ['message' => $e->getMessage(), 'class' => $e::class];
         }
 
-        $secrets = $token === null ? [] : [$token];
-        $error = SecretScrubber::error($error, $secrets);
+        $error = SecretScrubber::error($error, $this->secrets($channel));
 
         $recorded = $this->recorder->record(
             direction: Direction::Outbound,
@@ -130,74 +136,56 @@ final class SegmentTransport implements ForgetsUsers, Transport
             error: $error,
         );
 
-        return new Receipt(
-            successful: $error === null,
-            messageId: (string) $recorded->getKey(),
-            statusCode: $status,
-            durationMs: $recorded->duration_ms,
-            error: $error,
-            response: $response === null ? null : SecretScrubber::scrub($response, $secrets),
-        );
+        return $error === null
+            ? ForgetResult::forgotten((string) $recorded->getKey(), $status)
+            : ForgetResult::failed($error, (string) $recorded->getKey(), $status);
     }
 
-    public function send(ChannelConfig $channel, OutboundMessage $message): Receipt
+    /**
+     * Where the page goes, as the ledger shows it.
+     */
+    public function endpoint(ChannelConfig $channel, OutboundMessage $message): string
     {
-        $url = $message->endpoint ?? self::ENDPOINT;
-        $body = $message->body ?? '';
+        return SecretScrubber::scrub($message->endpoint ?? self::ENDPOINT, $this->secrets($channel));
+    }
+
+    public function send(ChannelConfig $channel, OutboundMessage $message): TransportResult
+    {
         $writeKey = $this->secret($channel, 'write_key');
-        $startedAt = microtime(true);
+        $secrets = $this->secrets($channel);
         $status = null;
-        $error = null;
         $response = null;
 
         try {
-            foreach ($this->requests($body) as $request) {
+            foreach ($this->requests($message->body ?? '') as $request) {
                 if ($writeKey === null) {
-                    $error = ['message' => sprintf('The channel [%s] has no write_key credential. Set write_key on the destination.', $channel->name)];
-
-                    break;
+                    return TransportResult::failed(
+                        sprintf('The channel [%s] has no write_key credential. Set write_key on the destination.', $channel->name),
+                        retryable: false,
+                        method: 'POST',
+                    );
                 }
 
-                $answer = $this->post($url, $writeKey, $request);
+                $answer = $this->post($message->endpoint ?? self::ENDPOINT, $writeKey, $request);
                 $status = $answer->status();
-                $response = $this->preview($answer);
+                $preview = $this->preview($answer);
+                $response = $preview === null ? null : SecretScrubber::scrub($preview, $secrets);
 
                 if (! $answer->successful()) {
-                    $error = ['message' => sprintf('Segment answered %d.', $status), 'response' => $response];
-
-                    break;
+                    return TransportResult::failed(
+                        sprintf('Segment answered %d.', $status),
+                        $status,
+                        $response,
+                        retryable: ! in_array($status, self::REFUSED, true),
+                        method: 'POST',
+                    );
                 }
             }
         } catch (Throwable $e) {
-            $error = ['message' => $e->getMessage(), 'class' => $e::class];
+            return TransportResult::failed(SecretScrubber::exception($e, $secrets), method: 'POST');
         }
 
-        $secrets = $writeKey === null ? [] : [$writeKey];
-        $error = SecretScrubber::error($error, $secrets);
-
-        $recorded = $this->recorder->record(
-            direction: Direction::Outbound,
-            channel: $channel->name,
-            transport: 'segment',
-            endpoint: SecretScrubber::scrub($url, $secrets),
-            body: $body,
-            method: 'POST',
-            statusCode: $status,
-            runId: $message->link('run_id'),
-            stepId: $message->link('step_id'),
-            durationMs: (int) round((microtime(true) - $startedAt) * 1000),
-            error: $error,
-            deliveryId: $message->link('delivery_id'),
-        );
-
-        return new Receipt(
-            successful: $error === null,
-            messageId: (string) $recorded->getKey(),
-            statusCode: $status,
-            durationMs: $recorded->duration_ms,
-            error: $error,
-            response: $response === null ? null : SecretScrubber::scrub($response, $secrets),
-        );
+        return TransportResult::sent($status, $response, method: 'POST');
     }
 
     /**
@@ -284,6 +272,16 @@ final class SegmentTransport implements ForgetsUsers, Transport
         $value = $channel->credentials[$key] ?? null;
 
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * Every credential of the channel, none of which may be recorded.
+     *
+     * @return list<string>
+     */
+    private function secrets(ChannelConfig $channel): array
+    {
+        return array_values(array_filter($channel->credentials, is_string(...)));
     }
 
     private function workspace(ChannelConfig $channel): ?string

@@ -35,7 +35,7 @@ You can install the package via Composer:
 composer require refactor-circus/spotlight
 ```
 
-Spotlight requires [Impex](https://github.com/Refactor-Circus/Impex), which delivers events, [Keen](https://github.com/Refactor-Circus/Keen), which audits Spotlight's administrative actions and through which Spotlight serves its history, and [Laravel Passport](https://laravel.com/docs/passport), whose `auth:api` guard protects the JSON API by default. It builds on Keystone, Keen and Impex 4 and Stretch 1.2. Install and migrate them if your application doesn't have them yet. Keen 3.1 and later no longer load their migrations from the package, so publish Keen's migrations too: `php artisan migrate` creates Keen's audit tables only once they are published. If your application already ran them from Keen's package, follow Keen's v3.1.0 upgrade notes instead of publishing them.
+Spotlight requires [Impex](https://github.com/Refactor-Circus/Impex), which delivers events, [Keen](https://github.com/Refactor-Circus/Keen), which audits Spotlight's administrative actions and through which Spotlight serves its history, and [Laravel Passport](https://laravel.com/docs/passport), whose `auth:api` guard protects the JSON API by default. It builds on Keystone and Keen 4, Impex 5 and Stretch 1.2. Install and migrate them if your application doesn't have them yet. Keen 3.1 and later no longer load their migrations from the package, so publish Keen's migrations too: `php artisan migrate` creates Keen's audit tables only once they are published. If your application already ran them from Keen's package, follow Keen's v3.1.0 upgrade notes instead of publishing them.
 
 Publish the config and the migrations, Keen's included, then migrate:
 
@@ -198,10 +198,11 @@ Each entry of `spotlight.destinations` is a destination. It becomes an Impex out
 
 - the transport Spotlight registers with Impex for its `driver`: `segment`, `elasticsearch` or `log`
 - the body policy from `spotlight.delivery.body_policy`
+- the flow `spotlight-page`, which sends each page, and `spotlight.delivery.tries` as its `retry`
 - the secret keys in its `credentials`, which Impex never shows: the built-in `write_key` and `regulations_token`, any key listed in `spotlight.delivery.secret_keys`, and any key the destination's driver named to `Spotlight::extend()` (see [Custom destinations](#custom-destinations))
 - every other driver key (`index`, `connection`, `workspace`, `channel`, `user_key`) in its `options`, which Impex's `describe()`, API and MCP tools do show. Never put a secret in a key that isn't one of the secret keys above.
 
-A channel of the same name you define in `impex.channels` yourself is left alone, and one stored in Impex at runtime wins over both, as Impex resolves channels.
+A channel of the same name you define in `impex.channels` yourself is left alone, and one stored in Impex at runtime wins over both, as Impex resolves channels. Give such a channel `'flow' => 'spotlight-page'` as well: without it pages are still delivered and waited for, but a run notices the last one only at its next look (see below), and events your transport tracks while sending are recorded.
 
 ```php
 // config/spotlight.php
@@ -242,14 +243,15 @@ A channel of the same name you define in `impex.channels` yourself is left alone
 Each destination is drained by an Impex run of the `spotlight-deliver` flow, started on the destination's `schedule`. The run:
 
 1. claims a window of events after the destination's cursor (at most `spotlight.delivery.max_per_run`)
-2. sends it page by page with Impex's `batch()`, each page through `Impex::send('spotlight.{name}')`, retrying a page up to `spotlight.delivery.tries` times
-3. moves the cursor past the window once every page is sent
+2. hands it page by page to Impex with `batch()`, each page through `Impex::send('spotlight.{name}')`. Impex sends each page from a run of its own (the `spotlight-page` flow), up to `spotlight.delivery.tries` times, with the waits of `impex.outbound.retry.backoff` between tries
+3. waits, holding no worker, until every page has arrived. The last page to arrive wakes it, and it looks for itself after 1, 2, 4 and 8 minutes and then every 15
+4. moves the cursor past the window
 
-A failed run leaves the cursor, so the next run sends the same events again. Destinations are idempotent on the event's uuid, so a resend never duplicates. A run never starts while the destination's previous run is unfinished. A flow paused in Impex is skipped quietly. Destinations see an event about a minute, plus the settle window, after it happens.
+A page is handed over once per run, even when its batch item is retried. When a page is given up, the run fails, once no other page of it is still being sent. A failed run leaves the cursor, so the next run sends the same events again. Segment and Elasticsearch are idempotent on the event's uuid, so a resend doesn't duplicate there. A run never starts while the destination's previous run is unfinished, so while a page is being retried (about 80 minutes at most by default) newer events wait behind it. A flow paused in Impex is skipped quietly. Destinations see an event about a minute, plus the settle window, after it happens.
 
 **The settle window.** Ids are allocated at insert, but transactions can commit out of id order. `spotlight.delivery.settle_seconds` (30 by default) keeps delivery to events stored at least that long ago, so the cursor never passes an event still committing. A transaction that records an event and stays open longer than the window could still be skipped; Spotlight's own writes are a single insert. Raise the window if yours aren't.
 
-**The ledger.** Every page sent is recorded in Impex's ledger on the channel `spotlight.{name}`, linked to its run, whether it succeeded or failed. Which page bodies the ledger keeps is `spotlight.delivery.body_policy`: `all`, `failures` (the default) or `none`. With `failures`, a successful page's body isn't stored a second time, but a failed page's body is, and it may hold personal data. Impex's own retention (`impex.retention.messages_days`) and `impex:prune` remove ledger rows. Batch items hold only id bounds, never event data.
+**The ledger.** Every page sent is recorded in Impex's ledger on the channel `spotlight.{name}`, linked to its run, from the moment it is handed over: `sent_at` says when it arrived, and `failed()` that it was given up. A page's body is kept there until it has been sent or given up, because Impex sends it from the queue. Which page bodies the ledger keeps after that is `spotlight.delivery.body_policy`: `all`, `failures` (the default) or `none`. With `failures`, a successful page's body isn't stored a second time, but a failed page's body is, and it may hold personal data. Impex's own retention (`impex.retention.messages_days`) and `impex:prune` remove ledger rows. Batch items and runs hold only ids, never event data. A destination's secrets are never recorded, whether in a body, a response or an error.
 
 ### Custom destinations
 
@@ -324,7 +326,44 @@ Impex::transports()->extend('webhook', fn ($app) => $app->make(WebhookTransport:
 
 Either way it goes in the channel's `credentials` beside `write_key` and `regulations_token`, and is left out of the formatter's `$options`. Your transport reads it from the channel it is handed, `$channel->credentials['api_key']`. `secret_keys` is empty by default.
 
-The transport implements Impex's `Transport` contract and records each send in the ledger with Impex's `MessageRecorder`, as Impex's own transports do. A transport that also implements `RefactorCircus\Spotlight\Domains\Destination\Contracts\ForgetsUsers` is asked to forget users (see below).
+The transport implements Impex's `Transport` contract: `endpoint()` names where the page goes, and `send()` sends it and returns a `TransportResult`. Impex records both, so keep secrets out of them. An exception's message may quote a URL with a key in it, so catch it and scrub it:
+
+```php
+use Illuminate\Http\Client\Factory;
+use RefactorCircus\Impex\Domains\Channel\Contracts\Transport;
+use RefactorCircus\Impex\Domains\Channel\Data\ChannelConfig;
+use RefactorCircus\Impex\Domains\Channel\Data\OutboundMessage;
+use RefactorCircus\Impex\Domains\Channel\Data\TransportResult;
+
+final class WebhookTransport implements Transport
+{
+    public function __construct(private readonly Factory $http) {}
+
+    public function endpoint(ChannelConfig $channel, OutboundMessage $message): string
+    {
+        return (string) $channel->option('url');
+    }
+
+    public function send(ChannelConfig $channel, OutboundMessage $message): TransportResult
+    {
+        $key = (string) $channel->credentials['api_key'];
+
+        try {
+            $answer = $this->http->withToken($key)
+                ->withBody($message->body ?? '', 'application/json')
+                ->post((string) $channel->option('url'));
+        } catch (\Throwable $e) {
+            return TransportResult::failed(str_replace($key, '[redacted]', $e->getMessage()));
+        }
+
+        return $answer->successful()
+            ? TransportResult::sent($answer->status())
+            : TransportResult::failed('The hook refused the page.', $answer->status());
+    }
+}
+```
+
+A failed result is tried again, unless it says `retryable: false`. A transport that also implements `RefactorCircus\Spotlight\Domains\Destination\Contracts\ForgetsUsers` is asked to forget users (see below), and answers with a `ForgetResult`: `ForgetResult::forgotten()` or `ForgetResult::failed()`.
 
 A destination whose driver has no formatter never stops your application from booting or recording. Its delivery run, `spotlight:replay` and `spotlight:forget` throw `UnknownDestinationException` naming it.
 
@@ -373,7 +412,7 @@ $forgotten->destinations;  // ['segment' => 'forgotten', 'audit-log' => 'not sup
 - Segment receives a `SUPPRESS_WITH_DELETE` regulation through its Public API, only when the destination has `regulations_token` and `workspace`. Segment knows a user by `userId` alone, with no user type: if two of your user types share a key (user 5 and admin 5), forgetting one forgets the other's data at Segment too, and `spotlight:forget` warns about it. A `user_key` that is unique across user types, such as an email, avoids this.
 - Every other destination is listed as "not supported".
 
-Each request to a destination goes through Impex, so it is in the ledger. Forgetting is also `POST {prefix}/users/forget` and the `forget-spotlight-user-tool` MCP tool. Keen audits replay, prune and forget; recording and tracking are never audited, since one would fire for every event. Read the entries in Spotlight's history (see [JSON API and MCP](#json-api-and-mcp)). To keep Spotlight out of Keen's log altogether, add `spotlight` to `keen.ignore`.
+Each request to a destination goes through Impex, so it is in the ledger. It is made at once rather than queued, so the answer is each destination's own. A page handed to Impex before the user was forgotten, and still being retried, is sent with their events in it: check the destination has no page underway (its run is unfinished), or forget the user again once it has. Forgetting is also `POST {prefix}/users/forget` and the `forget-spotlight-user-tool` MCP tool. Keen audits replay, prune and forget; recording and tracking are never audited, since one would fire for every event. Read the entries in Spotlight's history (see [JSON API and MCP](#json-api-and-mcp)). To keep Spotlight out of Keen's log altogether, add `spotlight` to `keen.ignore`.
 
 ## The client helper
 
@@ -460,7 +499,7 @@ The MCP server (`spotlight.mcp`) offers the same payloads, errors and checks: `l
 - **Size limit.** An event whose properties, JSON-encoded after redaction, are over `spotlight.limits.max_bytes` (64 KB) is dropped and reported, never truncated.
 - **Retention.** `spotlight:prune` deletes events older than `spotlight.retention_days`, delivered or not.
 - **Forget.** `spotlight:forget` deletes a user's events and asks Elasticsearch and Segment to forget them.
-- **Copies in Impex.** Neither `spotlight:forget` nor `spotlight:prune` edits Impex's ledger. Under the default `failures` body policy, the bodies of failed pages stay there, and they may hold personal data, until Impex's own retention removes them. Use `none` to keep no bodies.
+- **Copies in Impex.** Neither `spotlight:forget` nor `spotlight:prune` edits Impex's ledger. A page's body is there while the page is being sent and retried, whatever the body policy. Under the default `failures` policy, the bodies of failed pages stay there, and they may hold personal data, until Impex's own retention removes them. Use `none` to keep no bodies after that.
 
 ## Testing
 

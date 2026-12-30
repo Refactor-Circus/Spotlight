@@ -167,7 +167,7 @@ describe('the command', function (): void {
             ->assertSuccessful()
             ->run();
 
-        $run = Flows::assertCompleted(RunModel::query()->sole());
+        $run = Flows::assertCompleted(RunModel::query()->where('flow', 'spotlight-deliver')->sole());
 
         expect($run->getKey())->toBe($ulid)
             ->and($run->trigger)->toBe(RunTrigger::Command)

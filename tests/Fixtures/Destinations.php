@@ -6,7 +6,6 @@ namespace RefactorCircus\Spotlight\Tests\Fixtures;
 
 use Illuminate\Support\Collection;
 use RefactorCircus\Impex\Domains\Channel\Data\OutboundMessage;
-use RefactorCircus\Impex\Domains\Channel\Data\Receipt;
 use RefactorCircus\Impex\Domains\Message\Models\MessageModel;
 use RefactorCircus\Impex\Domains\Run\Enums\RunStatus;
 use RefactorCircus\Impex\Domains\Run\Enums\RunTrigger;
@@ -61,11 +60,12 @@ final class Destinations
 
     /**
      * Format a page with the destination's formatter and send it through
-     * its Impex channel, as a delivery run does.
+     * its Impex channel, as a delivery run does, on the sync queue. Answers
+     * with the ledger message, which holds what came of it.
      *
      * @param  Collection<int, TrackedEventModel>  $events
      */
-    public static function send(string $destination, Collection $events, ?string $runId = null): Receipt
+    public static function send(string $destination, Collection $events, ?string $runId = null): MessageModel
     {
         $registry = app(DestinationRegistry::class);
         $message = $registry->resolve($destination)->format($events);
@@ -82,7 +82,9 @@ final class Destinations
             );
         }
 
-        return Impex::send($registry->channel($destination), $message);
+        config()->set('queue.default', 'sync');
+
+        return MessageModel::query()->findOrFail(Impex::send($registry->channel($destination), $message)->messageId);
     }
 
     /**
@@ -117,11 +119,16 @@ final class Destinations
     }
 
     /**
-     * Every ledger row as the database holds it, to prove a value never
-     * reached any column.
+     * Every row Impex keeps of messages and the runs that sent them, as the
+     * database holds it, to prove a value never reached any column.
      */
     public static function rawLedger(): string
     {
-        return (string) json_encode(MessageModel::query()->getConnection()->table(ImpexTables::name('messages'))->get()->all());
+        $db = MessageModel::query()->getConnection();
+
+        return (string) json_encode(array_map(
+            fn (string $table): array => $db->table(ImpexTables::name($table))->get()->all(),
+            ['messages', 'runs', 'run_steps', 'artifacts'],
+        ), JSON_UNESCAPED_SLASHES);
     }
 }

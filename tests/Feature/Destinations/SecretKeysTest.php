@@ -5,7 +5,7 @@ declare(strict_types=1);
 use RefactorCircus\Impex\Domains\Channel\Contracts\Transport;
 use RefactorCircus\Impex\Domains\Channel\Data\ChannelConfig;
 use RefactorCircus\Impex\Domains\Channel\Data\OutboundMessage;
-use RefactorCircus\Impex\Domains\Channel\Data\Receipt;
+use RefactorCircus\Impex\Domains\Channel\Data\TransportResult;
 use RefactorCircus\Impex\Facades\Impex;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
 use RefactorCircus\Spotlight\Facades\Spotlight;
@@ -32,11 +32,16 @@ function secretKeysRecordingTransport(): Transport
     {
         public ?ChannelConfig $channel = null;
 
-        public function send(ChannelConfig $channel, OutboundMessage $message): Receipt
+        public function endpoint(ChannelConfig $channel, OutboundMessage $message): string
+        {
+            return 'recorded';
+        }
+
+        public function send(ChannelConfig $channel, OutboundMessage $message): TransportResult
         {
             $this->channel = $channel;
 
-            return new Receipt(successful: true, messageId: 'recorded');
+            return TransportResult::sent();
         }
     };
 }
@@ -126,10 +131,10 @@ it('hands a listed secret key to the transport through the channel credentials',
 
     Destinations::configure(secretKeysWebhook());
 
-    $receipt = Destinations::send('hooks', Destinations::events(1, ['event' => 'Cart Viewed']));
+    $message = Destinations::send('hooks', Destinations::events(1, ['event' => 'Cart Viewed']));
     $channel = property_exists($transport, 'channel') ? $transport->channel : null;
 
-    expect($receipt->successful)->toBeTrue()
+    expect($message->sent_at)->not->toBeNull()
         ->and($channel)->toBeInstanceOf(ChannelConfig::class)
         ->and($channel?->credentials)->toBe(['api_key' => SPOTLIGHT_API_KEY])
         ->and($channel?->options)->toBe(['url' => 'https://hooks.test/spotlight']);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Spotlight\Domains\Destination\Support;
 
+use Throwable;
+
 /**
  * Takes secrets out of text a transport records: an error message from an
  * HTTP client or a search client may quote a URL with its userinfo, an
@@ -36,11 +38,24 @@ final class SecretScrubber
     }
 
     /**
+     * An exception as a recorded error, scrubbed.
+     *
+     * @param  list<string>  $secrets
+     * @return array{message: string, class: string}
+     */
+    public static function exception(Throwable $e, array $secrets): array
+    {
+        return ['message' => self::scrub($e->getMessage(), $secrets), 'class' => $e::class];
+    }
+
+    /**
      * Scrub every string in a recorded error, at any depth.
      *
-     * @param  array<array-key, mixed>|null  $error
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, mixed>|null  $error
      * @param  list<string>  $secrets
-     * @return array<array-key, mixed>|null
+     * @return ($error is null ? null : array<TKey, mixed>)
      */
     public static function error(?array $error, array $secrets): ?array
     {
