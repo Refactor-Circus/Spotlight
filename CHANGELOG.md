@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Spotlight/compare/v4.0.0...HEAD)
 
+### Changed
+
+- Development no longer uses Ringside, Ring Master or the shared `refactor-circus/standards` package: they are gone from `require-dev`, the Composer repositories and plugins, CI, `.gitignore` and the agent hooks, along with `ring-master.yml`. `AGENTS.md` keeps the workflow rules and points only at this package's own standards in `docs/agent/`.
+
 ## [v4.0.0](https://github.com/Refactor-Circus/Spotlight/compare/v3.1.0...v4.0.0) - 2026-12-21
 
 Released as v4.0.0, a major release.

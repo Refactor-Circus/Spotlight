@@ -58,8 +58,6 @@ arch()->preset()->php();
 // query cache trait, which hashes a cache key with sha1 (not a secret).
 arch()->preset()->security()->ignoring('RefactorCircus\Stretch\Domains\Query\Concerns\IsCacheable');
 
-arch()->preset()->refactorCircus();
-
 arch('it will not use dd(), ddd(), env(), or exit()')
     ->expect(['dd', 'ddd', 'env', 'exit'])
     ->each->not->toBeUsed();

@@ -6,13 +6,10 @@ use Laravel\Mcp\Server\Tool;
 use RefactorCircus\Spotlight\Mcp\SpotlightServer;
 use RefactorCircus\Spotlight\Tests\HistoryOffTestCase;
 use RefactorCircus\Spotlight\Tests\TestCase;
-use RefactorCircus\Standards\Pest\ArchPreset;
 
 // Unit stays framework-free (testing/test-layers).
 uses(TestCase::class)->in('Feature');
 uses(HistoryOffTestCase::class)->in('HistoryOff');
-
-ArchPreset::register();
 
 /**
  * The names of the history tools a fresh context of the server offers.
