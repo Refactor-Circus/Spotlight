@@ -21,8 +21,10 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
  * `regulations_token`) are never passed: they reach the transport only, in
  * the channel's credentials.
  *
- * The message carries only what is sent. Delivery adds the run's links, so
- * the transport records the page in Impex's ledger against its run.
+ * It is called each time the page is sent, a retry included, with the events
+ * stored at that moment; what it returns is sent and never stored. An
+ * exception fails the attempt and its text is recorded in Impex, so keep
+ * event data out of it. The message's idempotency key and links are ignored.
  */
 interface Destination
 {

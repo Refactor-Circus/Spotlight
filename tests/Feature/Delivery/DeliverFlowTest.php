@@ -24,7 +24,7 @@ use RefactorCircus\Spotlight\Domains\Destination\Flows\DeliverFlow;
 use RefactorCircus\Spotlight\Domains\Destination\Flows\PageFlow;
 use RefactorCircus\Spotlight\Domains\Destination\Formatters\LogFormatter;
 use RefactorCircus\Spotlight\Domains\Destination\Models\DestinationCursorModel;
-use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
+use RefactorCircus\Spotlight\Domains\Destination\Services\PageBuilder;
 use RefactorCircus\Spotlight\Domains\Destination\Transports\LogTransport;
 use RefactorCircus\Spotlight\Facades\Spotlight;
 use RefactorCircus\Spotlight\Support\Reentrancy;
@@ -190,16 +190,20 @@ it('hands a page over once when its batch item is run again', function (): void 
         ->and(Delivery::sentPages())->toHaveCount(1);
 });
 
-it('keeps event data out of every run, and out of the ledger once a page has arrived', function (): void {
-    Delivery::segment();
-    Destinations::events(1, ['properties' => ['coupon' => 'MARKER-7731']]);
+it('keeps event data out of everything Impex stores, whatever the outcome and the body policy', function (bool $up): void {
+    config()->set('spotlight.delivery.body_policy', 'all');
+    config()->set('spotlight.delivery.tries', 1);
+    Delivery::segment(up: $up);
+    Destinations::events(1, ['properties' => ['coupon' => 'MARKER-7731'], 'user_id' => 'someone-9917']);
     Carbon::setTestNow('2026-12-10 12:01:00');
 
-    Flows::assertCompleted(Delivery::run('segment'));
+    $run = Delivery::run('segment');
 
-    expect(Delivery::sent())->toHaveCount(1)
-        ->and(Destinations::rawLedger())->not->toContain('MARKER-7731');
-});
+    $up ? Flows::assertCompleted($run) : Flows::assertFailed($run);
+    expect(Delivery::sent())->not->toBe([])
+        ->and(Destinations::rawLedger())->not->toContain('MARKER-7731')
+        ->and(Destinations::rawLedger())->not->toContain('someone-9917');
+})->with(['arrived' => true, 'given up' => false]);
 
 it('captures nothing a transport tracks while a page is sent from its own queued run', function (bool $throws): void {
     Capture::hostPackages();
@@ -233,8 +237,7 @@ it('captures nothing a transport tracks while a page is sent from its own queued
     // Accepted on a queue that does nothing, so no guard is up when a worker
     // takes the page's run.
     Queue::fake();
-    $registry = app(DestinationRegistry::class);
-    $receipt = Impex::send('spotlight.loop', $registry->resolve('loop')->format($events));
+    $receipt = Impex::send('spotlight.loop', PageBuilder::reference([$events[0]->id]));
     $before = Capture::rows();
 
     expect($transport->sends)->toBe(0)
@@ -419,6 +422,7 @@ it('delivers to a good destination beside one with an unknown driver', function 
 
 it('captures nothing a formatter tracks during delivery, and captures again after', function (bool $throws): void {
     Capture::hostPackages();
+    config()->set('spotlight.delivery.tries', 1);
     Spotlight::extend('looping', LoopingFormatter::class);
     Impex::transports()->extend('looping', fn (Application $app): Transport => $app->make(LogTransport::class));
     Destinations::configure(['loop' => ['driver' => 'looping', 'throws' => $throws]]);

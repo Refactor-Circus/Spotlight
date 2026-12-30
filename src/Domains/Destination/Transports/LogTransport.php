@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RefactorCircus\Spotlight\Domains\Destination\Transports;
 
 use Illuminate\Log\LogManager;
+use Illuminate\Support\Str;
 use RefactorCircus\Impex\Domains\Channel\Contracts\Transport;
 use RefactorCircus\Impex\Domains\Channel\Data\ChannelConfig;
 use RefactorCircus\Impex\Domains\Channel\Data\OutboundMessage;
@@ -36,7 +37,10 @@ final class LogTransport implements Transport
             );
         } catch (Throwable $e) {
             // A log channel may post elsewhere, and its error quote the URL.
-            return TransportResult::failed(SecretScrubber::exception($e, []));
+            $error = SecretScrubber::exception($e, []);
+
+            // Monolog quotes the record it could not write, the page included.
+            return TransportResult::failed([...$error, 'message' => trim(Str::before($error['message'], 'The exception occurred while attempting to log'))]);
         }
 
         return TransportResult::sent();

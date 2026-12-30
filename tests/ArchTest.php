@@ -9,8 +9,10 @@ use RefactorCircus\Spotlight\Domains\Destination\Actions\AdvanceCursorAction;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\CheckPagesAction;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\ClaimWindowAction;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\DeliverPageAction;
+use RefactorCircus\Spotlight\Domains\Destination\Actions\ForgetAgainAction;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\ListDestinationsAction;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\PageArrivedAction;
+use RefactorCircus\Spotlight\Domains\Destination\Actions\PagesLandedAction;
 use RefactorCircus\Spotlight\Domains\Destination\Actions\SendTrackedEventPageAction;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Actions\ListTrackedEventsAction;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Actions\ShowTrackedEventAction;
@@ -31,6 +33,8 @@ const SPOTLIGHT_IMPEX_ACTIONS = [
     CheckPagesAction::class,
     DeliverPageAction::class,
     PageArrivedAction::class,
+    PagesLandedAction::class,
+    ForgetAgainAction::class,
     SendTrackedEventPageAction::class,
 ];
 

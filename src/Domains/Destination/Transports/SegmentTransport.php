@@ -33,7 +33,8 @@ use Throwable;
  * 2xx is a failed result with its status code, never an exception, so Impex
  * retries the page, unless Segment refused the page itself. Impex records
  * the page once, whatever the number of requests, with what this reports:
- * the write key and the Authorization header are never in it.
+ * the write key and the Authorization header are never in it, nor is
+ * Segment's answer, which may quote the events; its status is.
  *
  * It can also forget a user (D-017), through Segment's Public API, when the
  * destination has a `regulations_token` and a `workspace`.
@@ -74,12 +75,35 @@ final class SegmentTransport implements ForgetsUsers, Transport
     }
 
     /**
+     * Every userId the user may have been sent to Segment under: the
+     * `user_key` attribute of the user, while they exist, and the stored
+     * key, as SegmentFormatter falls back to it.
+     *
+     * @return list<string>
+     */
+    public function userIds(ChannelConfig $channel, string $userType, string $userKey): array
+    {
+        $attribute = $channel->option('user_key');
+
+        if (! is_string($attribute) || $attribute === '') {
+            return [$userKey];
+        }
+
+        $class = $this->userModel($userType);
+        $user = $class === null ? null : $class::query()->find($userKey);
+        $value = $user instanceof Model ? $user->getAttribute($attribute) : null;
+
+        return is_scalar($value) && (string) $value !== '' && (string) $value !== $userKey
+            ? [(string) $value, $userKey]
+            : [$userKey];
+    }
+
+    /**
      * Ask Segment to suppress and delete the user: a `SUPPRESS_WITH_DELETE`
      * regulation, POSTed to the Public API with the `regulations_token`.
      *
      * The user is named by every userId the formatter may have sent them
-     * under: their `user_key` attribute, when the destination sets one and
-     * the user still exists, and their stored key. The request is recorded
+     * under (`userIds()`). The request is recorded
      * in Impex's ledger on the channel, without the token. Any answer
      * outside 2xx is a failed result with its status code.
      *
@@ -89,13 +113,13 @@ final class SegmentTransport implements ForgetsUsers, Transport
      * forgot a user; a `user_key` that is unique across user types (such as
      * an email) avoids it.
      */
-    public function forget(ChannelConfig $channel, string $userType, string $userKey, array $links = []): ForgetResult
+    public function forget(ChannelConfig $channel, string $userType, array $userIds, array $links = []): ForgetResult
     {
         $token = $this->secret($channel, 'regulations_token');
         $body = $this->encode([
             'regulationType' => self::REGULATION,
             'subjectType' => 'USER_ID',
-            'subjectIds' => $this->subjectIds($channel, $userType, $userKey),
+            'subjectIds' => $userIds,
         ]);
         $startedAt = microtime(true);
         $status = null;
@@ -154,7 +178,6 @@ final class SegmentTransport implements ForgetsUsers, Transport
         $writeKey = $this->secret($channel, 'write_key');
         $secrets = $this->secrets($channel);
         $status = null;
-        $response = null;
 
         try {
             foreach ($this->requests($message->body ?? '') as $request) {
@@ -168,14 +191,11 @@ final class SegmentTransport implements ForgetsUsers, Transport
 
                 $answer = $this->post($message->endpoint ?? self::ENDPOINT, $writeKey, $request);
                 $status = $answer->status();
-                $preview = $this->preview($answer);
-                $response = $preview === null ? null : SecretScrubber::scrub($preview, $secrets);
 
                 if (! $answer->successful()) {
                     return TransportResult::failed(
                         sprintf('Segment answered %d.', $status),
                         $status,
-                        $response,
                         retryable: ! in_array($status, self::REFUSED, true),
                         method: 'POST',
                     );
@@ -185,7 +205,7 @@ final class SegmentTransport implements ForgetsUsers, Transport
             return TransportResult::failed(SecretScrubber::exception($e, $secrets), method: 'POST');
         }
 
-        return TransportResult::sent($status, $response, method: 'POST');
+        return TransportResult::sent($status, method: 'POST');
     }
 
     /**
@@ -289,30 +309,6 @@ final class SegmentTransport implements ForgetsUsers, Transport
         $workspace = $channel->option('workspace');
 
         return is_string($workspace) && $workspace !== '' ? $workspace : null;
-    }
-
-    /**
-     * Every userId the user may have been sent to Segment under: the
-     * `user_key` attribute of the user, while they exist, and the stored
-     * key, as SegmentFormatter falls back to it.
-     *
-     * @return list<string>
-     */
-    private function subjectIds(ChannelConfig $channel, string $userType, string $userKey): array
-    {
-        $attribute = $channel->option('user_key');
-
-        if (! is_string($attribute) || $attribute === '') {
-            return [$userKey];
-        }
-
-        $class = $this->userModel($userType);
-        $user = $class === null ? null : $class::query()->find($userKey);
-        $value = $user instanceof Model ? $user->getAttribute($attribute) : null;
-
-        return is_scalar($value) && (string) $value !== '' && (string) $value !== $userKey
-            ? [(string) $value, $userKey]
-            : [$userKey];
     }
 
     /**

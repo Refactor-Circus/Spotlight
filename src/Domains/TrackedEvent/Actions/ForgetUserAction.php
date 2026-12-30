@@ -9,6 +9,7 @@ use RefactorCircus\Impex\Domains\Channel\Services\TransportManager;
 use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\DestinationsContract;
 use RefactorCircus\Spotlight\Domains\Destination\Contracts\ForgetsUsers;
+use RefactorCircus\Spotlight\Domains\Destination\Contracts\PagesInFlight;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgetUserData;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgottenUser;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgettingActionEvent;
@@ -35,10 +36,12 @@ use Throwable;
  * Every destination is resolved first, so one with an unknown driver is
  * refused before anything is deleted.
  *
- * Impex's ledger and batch tables are not edited: the ledger may hold a
- * failed page's body under the default `failures` body policy, and is
- * pruned by Impex's own retention. A page already handed to Impex when the
- * user is forgotten is still sent, with their events in it.
+ * The order is what keeps a page being sent meanwhile from leaving their
+ * events at a destination. Impex holds a page as event ids, and its events
+ * are read when it is sent, so once the rows are gone no attempt begun later
+ * has them. An attempt begun before that may still land after the
+ * destination is asked: while there may be one, a second request is queued
+ * for when it is over (PagesInFlight), before the first is made.
  */
 final class ForgetUserAction extends Action
 {
@@ -51,6 +54,7 @@ final class ForgetUserAction extends Action
         private readonly DestinationsContract $destinations,
         private readonly ChannelRegistry $channels,
         private readonly TransportManager $transports,
+        private readonly PagesInFlight $pages,
     ) {}
 
     /**
@@ -122,7 +126,9 @@ final class ForgetUserAction extends Action
         }
 
         try {
-            $result = $transport->forget($channel, $data->userType, $data->userId);
+            $userIds = $transport->userIds($channel, $data->userType, $data->userId);
+            $this->pages->forgetAfterwards($destination, $data->userType, $userIds);
+            $result = $transport->forget($channel, $data->userType, $userIds);
         } catch (Throwable $e) {
             report($e);
 

@@ -16,9 +16,8 @@ use RefactorCircus\Spotlight\Domains\Destination\Actions\PageArrivedAction;
  * the page has arrived. A page that never gets across fails this run, and
  * the delivery run finds it so.
  *
- * It takes no argument on purpose: a run keeps its arguments, and the page
- * holds event data, which only the ledger may hold, under the channel's body
- * policy.
+ * It takes no argument: DeliverPageAction reads the page from the ledger,
+ * as event ids, and PageBuilder reads the events as it is sent.
  */
 final class PageFlow extends Flow
 {

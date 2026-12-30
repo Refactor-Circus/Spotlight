@@ -218,7 +218,7 @@ it('never records a secret, wherever Segment or the client quotes one', function
         ->and($raw)->not->toContain(SEGMENT_WRITE_KEY)
         ->and($raw)->not->toContain(base64_encode(SEGMENT_WRITE_KEY.':'))
         ->and($raw)->not->toContain($token)
-        ->and($message->response_preview)->toBe($policy === 'all' ? 'bad key [redacted], sent Basic [redacted] and Bearer [redacted]' : null);
+        ->and($message->response_preview)->toBeNull();
 })->with(['all', 'failures']);
 
 it('does not send again a page Segment refused as it is', function (): void {

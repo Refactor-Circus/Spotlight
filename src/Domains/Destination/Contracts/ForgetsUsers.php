@@ -25,11 +25,24 @@ interface ForgetsUsers
     public function canForget(ChannelConfig $channel): bool;
 
     /**
-     * Ask the destination to forget the user stored as this morph type and
-     * key, and wait for its answer. The transport records the request in
+     * Every id the user stored as this morph type and key may have been sent
+     * under, for `forget()`. Read while the user may still exist, since the
+     * request can be repeated after they are gone.
+     *
+     * @return list<string>
+     */
+    public function userIds(ChannelConfig $channel, string $userType, string $userKey): array;
+
+    /**
+     * Ask the destination to forget the user of this morph type, known to it
+     * by these ids, and wait for its answer. The transport records the request in
      * the ledger itself. A refusal is a failed result, not an exception.
      *
+     * It may be asked twice for one user: again once a page that was being
+     * sent the first time has landed.
+     *
+     * @param  list<string>  $userIds
      * @param  array{run_id?: string|null, step_id?: string|null}  $links
      */
-    public function forget(ChannelConfig $channel, string $userType, string $userKey, array $links = []): ForgetResult;
+    public function forget(ChannelConfig $channel, string $userType, array $userIds, array $links = []): ForgetResult;
 }

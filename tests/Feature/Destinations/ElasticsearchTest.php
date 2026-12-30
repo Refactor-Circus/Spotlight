@@ -86,13 +86,15 @@ it('records each page in the ledger on its channel, linked to the run', function
 
 it('fails the message when Elasticsearch refuses a document', function (): void {
     stretchClient()->respond('bulk', ['errors' => true, 'items' => [
-        ['index' => ['_id' => 'x', 'status' => 400, 'error' => ['type' => 'mapper_parsing_exception', 'reason' => 'bad field']]],
+        ['index' => ['_id' => 'x', 'status' => 400, 'error' => ['type' => 'mapper_parsing_exception', 'reason' => "failed to parse field [properties.zip] of type [long]. Preview of field's value: 'MARKER-7731'", 'caused_by' => ['reason' => 'For input string: "MARKER-7731"']]]],
     ]]);
 
     $message = Destinations::send('search', Destinations::events(1));
 
     expect($message->failed())->toBeTrue()
         ->and(json_encode($message->error))->toContain('mapper_parsing_exception')
+        ->and(json_encode($message->error))->toContain('properties.zip')
+        ->and(Destinations::rawLedger())->not->toContain('MARKER-7731')
         ->and(Destinations::ledger('search'))->toHaveCount(1);
 });
 
@@ -105,6 +107,15 @@ it('fails the message when the bulk call throws', function (): void {
     expect($message->failed())->toBeTrue()
         ->and($ledger)->toHaveCount(1)
         ->and($ledger[0]->error)->not->toBeNull();
+});
+
+it('records an answer by its status and types, never the request it quotes', function (): void {
+    stretchClient()->respond('bulk', new StretchException('Bulk operation failed: 400 Bad Request: {"error":{"type":"illegal_argument_exception","reason":"near MARKER-7731"}}', 400));
+
+    $message = Destinations::send('search', Destinations::events(1));
+
+    expect($message->error['message'])->toBe('Elasticsearch answered 400 (illegal_argument_exception).')
+        ->and(Destinations::rawLedger())->not->toContain('MARKER-7731');
 });
 
 it('never puts the connection userinfo in a ledger row or a reported exception', function (): void {

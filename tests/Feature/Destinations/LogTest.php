@@ -62,3 +62,15 @@ it('records each page in the ledger on its channel, linked to the run', function
         ->and($ledger[0]->endpoint)->toBe('log://spotlight-test')
         ->and($ledger[0]->run_id)->toBe($run);
 });
+
+it('records why the log could not be written, without the page Monolog quotes', function (): void {
+    config()->set('spotlight.delivery.tries', 1);
+    config()->set('logging.channels.spotlight-broken', ['driver' => 'single', 'path' => '/dev/null/spotlight.log']);
+    Destinations::configure(['audit' => ['driver' => 'log', 'channel' => 'spotlight-broken']]);
+
+    $message = Destinations::send('audit', Destinations::events(1, ['properties' => ['coupon' => 'MARKER-7731']]));
+
+    expect($message->failed())->toBeTrue()
+        ->and($message->error['message'])->not->toBe('')
+        ->and(Destinations::rawLedger())->not->toContain('MARKER-7731');
+});

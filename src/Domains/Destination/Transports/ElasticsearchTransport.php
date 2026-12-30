@@ -28,7 +28,9 @@ use Throwable;
  * A bulk call that throws or answers with item errors is a failed result,
  * never an exception, so Impex retries the page; the documents' `_id` is the
  * event uuid, so a retry overwrites rather than duplicates. Connection
- * userinfo in an error is masked before Impex records it.
+ * userinfo in an error is masked before Impex records it, and what
+ * Elasticsearch says about a document is recorded by its type and field only:
+ * its reasons quote the document's values.
  *
  * It can also forget a user (D-017): it deletes their documents by query.
  */
@@ -53,6 +55,14 @@ final class ElasticsearchTransport implements ForgetsUsers, Transport
     }
 
     /**
+     * Documents carry the stored key only.
+     */
+    public function userIds(ChannelConfig $channel, string $userType, string $userKey): array
+    {
+        return [$userKey];
+    }
+
+    /**
      * Delete the user's documents from the index: one Stretch
      * deleteByQuery() on both `userType` and `userId`, as EventDocument sends
      * them, so another user type's user with the same key keeps theirs.
@@ -60,13 +70,13 @@ final class ElasticsearchTransport implements ForgetsUsers, Transport
      * as a keyword or as text with a `.keyword` subfield, as dynamic mapping
      * makes it. Shard failures or a thrown exception are a failed result.
      */
-    public function forget(ChannelConfig $channel, string $userType, string $userKey, array $links = []): ForgetResult
+    public function forget(ChannelConfig $channel, string $userType, array $userIds, array $links = []): ForgetResult
     {
         $index = $this->index($channel);
         $connection = $this->string($channel->option('connection'));
         $body = ['query' => ['bool' => ['filter' => [
-            $this->keywordTerm('userId', $userKey),
-            $this->keywordTerm('userType', $userType),
+            $this->keywordTerms('userId', $userIds),
+            $this->keywordTerms('userType', [$userType]),
         ]]]];
         $startedAt = microtime(true);
         $error = null;
@@ -126,7 +136,7 @@ final class ElasticsearchTransport implements ForgetsUsers, Transport
             // The channel's own setup: trying again cannot help.
             return TransportResult::failed($e, method: 'POST');
         } catch (Throwable $e) {
-            return TransportResult::failed(SecretScrubber::exception($e, []), method: 'POST');
+            return TransportResult::failed($this->failure($e), method: 'POST');
         }
 
         return $error === null
@@ -138,14 +148,15 @@ final class ElasticsearchTransport implements ForgetsUsers, Transport
      * An exact match on a field mapped as a keyword, or as text with a
      * `.keyword` subfield.
      *
-     * @return array{bool: array{should: list<array{term: array<string, string>}>, minimum_should_match: int}}
+     * @param  list<string>  $values
+     * @return array{bool: array{should: list<array{terms: array<string, list<string>>}>, minimum_should_match: int}}
      */
-    private function keywordTerm(string $field, string $value): array
+    private function keywordTerms(string $field, array $values): array
     {
         return ['bool' => [
             'should' => [
-                ['term' => [$field => $value]],
-                ['term' => [$field.'.keyword' => $value]],
+                ['terms' => [$field => $values]],
+                ['terms' => [$field.'.keyword' => $values]],
             ],
             'minimum_should_match' => 1,
         ]];
@@ -184,13 +195,50 @@ final class ElasticsearchTransport implements ForgetsUsers, Transport
             $operation = is_array($item) ? reset($item) : null;
 
             if (is_array($operation) && isset($operation['error'])) {
-                $refused[] = ['_id' => $operation['_id'] ?? null, 'status' => $operation['status'] ?? null, 'error' => $operation['error']];
+                $refused[] = ['_id' => $operation['_id'] ?? null, 'status' => $operation['status'] ?? null, ...$this->refusal($operation['error'])];
             }
         }
 
         return [
             'message' => sprintf('Elasticsearch refused %d of the page\'s documents.', count($refused)),
             'items' => array_slice($refused, 0, self::QUOTED_ERRORS),
+        ];
+    }
+
+    /**
+     * Why a document was refused, without the values its reason quotes.
+     *
+     * @return array{type: string|null, field: string|null}
+     */
+    private function refusal(mixed $error): array
+    {
+        $type = is_array($error) ? ($error['type'] ?? null) : null;
+        $reason = is_array($error) ? ($error['reason'] ?? null) : $error;
+
+        return [
+            'type' => is_string($type) ? $type : null,
+            'field' => is_string($reason) && preg_match('/field \[([\w.@-]+)\]/', $reason, $field) === 1 ? $field[1] : null,
+        ];
+    }
+
+    /**
+     * An exception as a recorded error. An answer from Elasticsearch may
+     * quote the request, so only its status and error types are kept; a
+     * failed connection says what it says.
+     *
+     * @return array<string, mixed>
+     */
+    private function failure(Throwable $e): array
+    {
+        if ($e->getCode() < 400) {
+            return SecretScrubber::exception($e, []);
+        }
+
+        preg_match_all('/"type"\s*:\s*"([a-z_]+)"/', $e->getMessage(), $types);
+
+        return [
+            'message' => sprintf('Elasticsearch answered %d%s.', $e->getCode(), $types[1] === [] ? '' : ' ('.implode(', ', array_unique($types[1])).')'),
+            'class' => $e::class,
         ];
     }
 
