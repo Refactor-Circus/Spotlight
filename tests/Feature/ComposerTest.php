@@ -39,8 +39,8 @@ it('requires php, laravel and passport at keen\'s constraints, the v3 suite and 
         'laravel/framework' => '^13.46',
         'laravel/passport' => '^13.12',
         'refactor-circus/impex' => '^4.0',
-        'refactor-circus/keen' => '^4.0',
-        'refactor-circus/keystone' => '^4.0',
+        'refactor-circus/keen' => '^4.1',
+        'refactor-circus/keystone' => '^4.1',
         'refactor-circus/stretch' => '^1.2',
     ]);
 });

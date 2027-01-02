@@ -5,10 +5,12 @@ declare(strict_types=1);
 use Laravel\Mcp\Server\Tool;
 use RefactorCircus\Spotlight\Mcp\SpotlightServer;
 use RefactorCircus\Spotlight\Tests\HistoryOffTestCase;
+use RefactorCircus\Spotlight\Tests\PennantTestCase;
 use RefactorCircus\Spotlight\Tests\TestCase;
 
 // Unit stays framework-free (testing/test-layers).
 uses(TestCase::class)->in('Feature');
+uses(PennantTestCase::class)->in('Pennant');
 uses(HistoryOffTestCase::class)->in('HistoryOff');
 
 /**

@@ -47,7 +47,15 @@ final class SpotlightServiceProvider extends PackageServiceProvider
 
     protected function definition(): Package
     {
-        return Package::make('spotlight', __NAMESPACE__)->label('Spotlight')->server(SpotlightServer::class);
+        return Package::make('spotlight', __NAMESPACE__)
+            ->label('Spotlight')
+            ->server(SpotlightServer::class)
+            ->feature('api', config: 'routes.enabled', default: true)
+            ->feature('mcp', config: 'mcp.web.enabled', default: true)
+            ->feature('history.api', config: 'keen.history.routes', default: false, strict: true)
+            ->feature('history.mcp', config: 'keen.history.mcp', default: false, strict: true)
+            ->feature('cortex', config: 'cortex.enabled', default: true, everyone: true)
+            ->feature('tracking', config: 'enabled', default: true, everyone: true);
     }
 
     public function register(): void
