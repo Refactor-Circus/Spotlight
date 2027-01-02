@@ -47,7 +47,8 @@ final class SpotlightServiceProvider extends PackageServiceProvider
 
     protected function definition(): Package
     {
-        return Package::make('spotlight', __NAMESPACE__)->label('Spotlight')->server(SpotlightServer::class);
+        return Package::make('spotlight', __NAMESPACE__)->label('Spotlight')->server(SpotlightServer::class)
+            ->feature('tracking', config: 'enabled', default: true, everyone: true);
     }
 
     public function register(): void

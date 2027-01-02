@@ -462,6 +462,18 @@ The MCP server (`spotlight.mcp`) offers the same payloads, errors and checks: `l
 - **Forget.** `spotlight:forget` deletes a user's events and asks Elasticsearch and Segment to forget them.
 - **Copies in Impex.** Neither `spotlight:forget` nor `spotlight:prune` edits Impex's ledger. Under the default `failures` body policy, the bodies of failed pages stay there, and they may hold personal data, until Impex's own retention removes them. Use `none` to keep no bodies.
 
+## Features
+
+Each of these can be turned on and off. With [Laravel Pennant](https://laravel.com/docs/pennant) installed the flag decides, for everyone or for one user, and the config switch is only its starting value: once Pennant has stored a flag, change the flag and not the config. Without Pennant the config switch decides.
+
+| Flag | Config switch in `config/spotlight.php` | Default | What it covers |
+|---|---|---|---|
+| `spotlight.api` | `routes.enabled` | on | The JSON API |
+| `spotlight.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `spotlight.tracking` | `enabled` | on | Recording any event at all. Reading and delivery keep working while it is off |
+
+`Feature::for(null)->activate('spotlight.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('spotlight.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it. `spotlight.tracking` has one value for everyone, because events are also recorded where no one is signed in; a value set for one user is ignored.
+
 ## Testing
 
 Fake Spotlight in your tests. Nothing is stored, queued, delivered or sent, but the user resolution, redaction, size limit and each destination's `events` filter still run against your config:

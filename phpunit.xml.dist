@@ -28,6 +28,9 @@
         <testsuite name="HistoryOff">
             <directory>tests/HistoryOff</directory>
         </testsuite>
+        <testsuite name="Pennant">
+            <directory>tests/Pennant</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

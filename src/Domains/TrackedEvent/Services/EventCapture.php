@@ -42,7 +42,7 @@ use Throwable;
  * with `spotlight.queue.sync`.
  *
  * Nothing is captured for a guest, for an event in `spotlight.ignore`, for
- * Spotlight's own events, while `spotlight.enabled` is off, or while
+ * Spotlight's own events, while the `tracking` feature is off, or while
  * Spotlight is recording or delivering.
  *
  * Capture never breaks the host: anything that throws on the way, from the
@@ -237,9 +237,13 @@ final class EventCapture
         return true;
     }
 
+    /**
+     * The `tracking` feature. A flag store that fails is reported and reads
+     * as off: capture never breaks the host.
+     */
     private function enabled(): bool
     {
-        return filter_var($this->config->get('spotlight.enabled', true), FILTER_VALIDATE_BOOLEAN);
+        return rescue(fn (): bool => $this->packages->get('spotlight')->active('tracking'), false);
     }
 
     /**
