@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Spotlight\Contracts\Trackable;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Services\EventCapture;
 use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
@@ -14,8 +15,8 @@ use RefactorCircus\Spotlight\Tests\Fixtures\Shop\Events\ProductViewedEvent;
 use RefactorCircus\Spotlight\Tests\Fixtures\Shop\Events\UnrelatedEvent;
 
 /*
- * Listener wiring (criterion 7): Spotlight listens for `Trackable` and the
- * mapped classes only, never for every event, so an unrelated event runs no
+ * Listener wiring (criterion 7): Spotlight listens for `Trackable`, the
+ * mapped classes and those packages name, never for every event, so an unrelated event runs no
  * Spotlight code.
  */
 
@@ -54,11 +55,18 @@ it('registers no wildcard listener', function (): void {
         ->and(array_filter($keys, fn (string $key): bool => str_contains($key, '*')))->toBe([]);
 });
 
-it('listens for Trackable and every mapped class, and nothing else', function (): void {
+it('listens for Trackable, every mapped class and the classes packages name, and nothing else', function (): void {
+    $named = [];
+
+    foreach (app(PackageRegistry::class)->all() as $package) {
+        $named = [...$named, ...array_keys((array) config($package->configKey('spotlight.events'), []))];
+    }
+
     expect(array_keys(spotlightListeners()))->toEqualCanonicalizing([
         Trackable::class,
         CartCreatedActionEvent::class,
         CartSharedActionEvent::class,
+        ...$named,
     ]);
 });
 

@@ -11,9 +11,11 @@ use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\TrackEventData;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackingFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Exceptions\PropertiesTooLargeException;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Services\EventCapture;
+use Throwable;
 
 /**
  * Track an event a client sent, for the signed-in user who sent it: the
@@ -43,7 +45,13 @@ final class TrackEventAction extends Action
     {
         EventTrackingActionEvent::dispatch($data);
 
-        $trackedEvent = $this->perform($data, $user);
+        try {
+            $trackedEvent = $this->perform($data, $user);
+        } catch (Throwable $exception) {
+            EventTrackingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         EventTrackedActionEvent::dispatch($trackedEvent);
 

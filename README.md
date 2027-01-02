@@ -192,6 +192,27 @@ final class CartProperties
 
 The user is the event's public `user` property when it holds a user, otherwise the signed-in user. A class that is mapped and also `Trackable` is tracked once, as the map says.
 
+### Events the suite's packages name
+
+The suite's packages need no map. Each names the events worth tracking in its own config, and Spotlight reads them without the package requiring Spotlight:
+
+```php
+// config/roster.php
+'spotlight' => [
+    'enabled' => true,
+    'events' => [
+        TeamCreatedActionEvent::class => 'Team Created',
+    ],
+],
+```
+
+- An entry has the shape of `spotlight.events`. Without a resolver, the properties are the keys of the event's models (`team_id`) and its enums, numbers and booleans. Text is never stored, since it may be personal.
+- The user is the event's `actor`, otherwise the signed-in user. Its `user` is not used: it is often the person acted on.
+- `{package}.spotlight.enabled` turns a package's events off. With Laravel Pennant that is the flag `{package}.spotlight`, for everyone or one user.
+- The same event in `spotlight.events` is tracked as your map says, and `spotlight.ignore` drops it.
+
+Packages name what people change and search for, not every list or page they open. Failed actions are not named by default; add a package's `...FailedActionEvent` to track them too.
+
 ## Destinations
 
 Each entry of `spotlight.destinations` is a destination. It becomes an Impex outbound channel named `spotlight.{name}`, merged into `impex.channels` when the application boots (so `config:cache` keeps it), with:
@@ -472,6 +493,7 @@ Each of these can be turned on and off. With [Laravel Pennant](https://laravel.c
 | `spotlight.mcp` | `mcp.web.enabled` | on | The web MCP server |
 | `spotlight.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
 | `spotlight.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `spotlight.keen` | `audit.enabled` | on | Keen recording this package's changes, and serving their history. One value for everyone |
 | `spotlight.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
 | `spotlight.tracking` | `enabled` | on | Recording any event at all. Reading and delivery keep working while it is off |
 

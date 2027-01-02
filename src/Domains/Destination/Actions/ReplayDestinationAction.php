@@ -12,9 +12,11 @@ use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Spotlight\Domains\Destination\Data\ReplayDestinationData;
 use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayedActionEvent;
 use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayingActionEvent;
+use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayingFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\Destination\Flows\DeliverFlow;
 use RefactorCircus\Spotlight\Domains\Destination\Services\DestinationRegistry;
 use RefactorCircus\Spotlight\Exceptions\UnknownDestinationException;
+use Throwable;
 
 /**
  * Send stored events to a destination again: start a `spotlight-deliver`
@@ -43,7 +45,13 @@ final class ReplayDestinationAction extends Action
     {
         DestinationReplayingActionEvent::dispatch($data);
 
-        $run = $this->perform($data, $trigger);
+        try {
+            $run = $this->perform($data, $trigger);
+        } catch (Throwable $exception) {
+            DestinationReplayingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         DestinationReplayedActionEvent::dispatch($data, $run);
 

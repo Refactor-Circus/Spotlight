@@ -58,6 +58,7 @@ it('lists every section of criterion 2, with the suite\'s shared ones last', fun
         'destinations',
         'routes',
         'mcp',
+        'audit',
         'keen',
         'authorization',
         'policies',

@@ -111,8 +111,12 @@ return [
     | supported: they break `php artisan config:cache`. The user is the
     | event's `user` property when it has one, else the signed-in user.
     |
-    | Spotlight listens only for `Trackable` and the classes named here,
-    | never for every event.
+    | The suite's packages name their own events in `{package}.spotlight.events`
+    | and switch them with `{package}.spotlight.enabled`. An event named here
+    | is tracked as this map says instead.
+    |
+    | Spotlight listens only for `Trackable`, the classes named here and those
+    | the packages name, never for every event.
     |
     */
 
@@ -385,6 +389,26 @@ return [
             'enabled' => filter_var(env('SPOTLIGHT_MCP_LOCAL_ENABLED', env('APP_ENV') === 'local'), FILTER_VALIDATE_BOOLEAN),
             'handle' => 'spotlight',
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Auditing
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/keen, the suite's audit log, records Spotlight's own
+    | changes: forgetting a user, replaying a destination and pruning.
+    | Tracking an event is never recorded.
+    |
+    | enabled: On by default (SPOTLIGHT_AUDIT_ENABLED). Off, Keen records
+    |          nothing of Spotlight's. With Laravel Pennant this is only the starting
+    |          value of the `spotlight.keen` flag, which then decides, for
+    |          everyone.
+    |
+    */
+
+    'audit' => [
+        'enabled' => filter_var(env('SPOTLIGHT_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
     ],
 
     /*

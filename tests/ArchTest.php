@@ -106,8 +106,8 @@ arch('action input validates itself and is final readonly')
     ->expect(fn (): array => Arch::dataWithoutRules(Arch::domainClasses('RefactorCircus\\Spotlight', SPOTLIGHT_DOMAINS, 'Data')))
     ->toBeEmpty();
 
-arch('every mutating action dispatches a starting and a finished event')
-    ->expect(fn (): array => Arch::actionEventGaps(spotlightActionFiles([...SPOTLIGHT_IMPEX_ACTIONS, ...SPOTLIGHT_READ_ACTIONS])))
+arch('every mutating action dispatches a starting, a finished and a failed event')
+    ->expect(fn (): array => Arch::actionEventGaps(spotlightActionFiles([...SPOTLIGHT_IMPEX_ACTIONS, ...SPOTLIGHT_READ_ACTIONS]), failed: true))
     ->toBeEmpty();
 
 // No exception is needed: PruneTrackedEventsAction deletes through
