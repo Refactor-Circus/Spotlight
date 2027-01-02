@@ -8,7 +8,7 @@ use RefactorCircus\Spotlight\Facades\Spotlight;
 use RefactorCircus\Spotlight\Tests\Fixtures\Capture;
 
 it('defines a flag for each of its features', function (): void {
-    expect(Feature::defined())->toContain('spotlight.api', 'spotlight.mcp', 'spotlight.tracking');
+    expect(Feature::defined())->toContain('spotlight.api', 'spotlight.mcp', 'spotlight.history.api', 'spotlight.history.mcp', 'spotlight.cortex', 'spotlight.tracking');
 });
 
 it('stores nothing while the tracking flag is off', function (): void {
