@@ -393,6 +393,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Auditing
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/keen, the suite's audit log, records Spotlight's own
+    | changes: forgetting a user, replaying a destination and pruning.
+    | Tracking an event is never recorded.
+    |
+    | enabled: On by default (SPOTLIGHT_AUDIT_ENABLED). Off, Keen records
+    |          nothing of Spotlight's. With Laravel Pennant this is only the starting
+    |          value of the `spotlight.keen` flag, which then decides, for
+    |          everyone.
+    |
+    */
+
+    'audit' => [
+        'enabled' => filter_var(env('SPOTLIGHT_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Keen
     |--------------------------------------------------------------------------
     |
