@@ -8,7 +8,9 @@ use Illuminate\Contracts\Config\Repository as Config;
 use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventsPrunedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventsPruningActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventsPruningFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
+use Throwable;
 
 /**
  * Delete tracked events older than `spotlight.retention_days`, delivered or
@@ -34,7 +36,13 @@ final class PruneTrackedEventsAction extends Action
 
         TrackedEventsPruningActionEvent::dispatch($retentionDays);
 
-        $deleted = $this->perform($retentionDays);
+        try {
+            $deleted = $this->perform($retentionDays);
+        } catch (Throwable $exception) {
+            TrackedEventsPruningFailedActionEvent::dispatch($exception, $retentionDays);
+
+            throw $exception;
+        }
 
         TrackedEventsPrunedActionEvent::dispatch($deleted, $retentionDays);
 

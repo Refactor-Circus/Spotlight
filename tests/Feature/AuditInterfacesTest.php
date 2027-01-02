@@ -5,13 +5,18 @@ declare(strict_types=1);
 use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
 use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayedActionEvent;
 use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayingActionEvent;
+use RefactorCircus\Spotlight\Domains\Destination\Events\DestinationReplayingFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\EventTrackingFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordingFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventsPrunedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventsPruningActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventsPruningFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgettingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgettingFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgottenActionEvent;
 
 /*
@@ -51,15 +56,20 @@ function spotlightAuditExpectations(): array
 {
     return [
         TrackedEventRecordingActionEvent::class => true,
+        TrackedEventRecordingFailedActionEvent::class => true,
         TrackedEventRecordedActionEvent::class => true,
         EventTrackingActionEvent::class => true,
+        EventTrackingFailedActionEvent::class => true,
         EventTrackedActionEvent::class => true,
         // Administrative: Keen audits them.
         UserForgettingActionEvent::class => false,
+        UserForgettingFailedActionEvent::class => false,
         UserForgottenActionEvent::class => false,
         DestinationReplayingActionEvent::class => false,
+        DestinationReplayingFailedActionEvent::class => false,
         DestinationReplayedActionEvent::class => false,
         TrackedEventsPruningActionEvent::class => false,
+        TrackedEventsPruningFailedActionEvent::class => false,
         TrackedEventsPrunedActionEvent::class => false,
     ];
 }

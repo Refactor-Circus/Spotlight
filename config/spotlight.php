@@ -111,8 +111,12 @@ return [
     | supported: they break `php artisan config:cache`. The user is the
     | event's `user` property when it has one, else the signed-in user.
     |
-    | Spotlight listens only for `Trackable` and the classes named here,
-    | never for every event.
+    | The suite's packages name their own events in `{package}.spotlight.events`
+    | and switch them with `{package}.spotlight.enabled`. An event named here
+    | is tracked as this map says instead.
+    |
+    | Spotlight listens only for `Trackable`, the classes named here and those
+    | the packages name, never for every event.
     |
     */
 

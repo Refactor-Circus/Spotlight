@@ -12,6 +12,7 @@ use RefactorCircus\Spotlight\Domains\Destination\Contracts\ForgetsUsers;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgetUserData;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\ForgottenUser;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgettingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgettingFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\UserForgottenActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Exceptions\UnknownDestinationException;
@@ -59,7 +60,13 @@ final class ForgetUserAction extends Action
     {
         UserForgettingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            UserForgettingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         UserForgottenActionEvent::dispatch($result);
 

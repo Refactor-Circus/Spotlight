@@ -192,6 +192,27 @@ final class CartProperties
 
 The user is the event's public `user` property when it holds a user, otherwise the signed-in user. A class that is mapped and also `Trackable` is tracked once, as the map says.
 
+### Events the suite's packages name
+
+The suite's packages need no map. Each names the events worth tracking in its own config, and Spotlight reads them without the package requiring Spotlight:
+
+```php
+// config/roster.php
+'spotlight' => [
+    'enabled' => true,
+    'events' => [
+        TeamCreatedActionEvent::class => 'Team Created',
+    ],
+],
+```
+
+- An entry has the shape of `spotlight.events`. Without a resolver, the properties are the keys of the event's models (`team_id`) and its enums, numbers and booleans. Text is never stored, since it may be personal.
+- The user is the event's `actor`, otherwise the signed-in user. Its `user` is not used: it is often the person acted on.
+- `{package}.spotlight.enabled` turns a package's events off. With Laravel Pennant that is the flag `{package}.spotlight`, for everyone or one user.
+- The same event in `spotlight.events` is tracked as your map says, and `spotlight.ignore` drops it.
+
+Packages name what people change and search for, not every list or page they open. Failed actions are not named by default; add a package's `...FailedActionEvent` to track them too.
+
 ## Destinations
 
 Each entry of `spotlight.destinations` is a destination. It becomes an Impex outbound channel named `spotlight.{name}`, merged into `impex.channels` when the application boots (so `config:cache` keeps it), with:

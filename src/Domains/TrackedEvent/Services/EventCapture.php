@@ -13,6 +13,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Keystone\Support\Surface;
 use RefactorCircus\Spotlight\Contracts\Trackable;
@@ -23,6 +24,7 @@ use RefactorCircus\Spotlight\Domains\TrackedEvent\Exceptions\PropertiesTooLargeE
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Jobs\RecordTrackedEventJob;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\IpHash;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\PackageEventProperties;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Support\Redactor;
 use RefactorCircus\Spotlight\Spotlight;
 use RefactorCircus\Spotlight\Support\Correlation;
@@ -33,8 +35,8 @@ use Throwable;
 /**
  * Turns events into tracked events, as they are dispatched.
  *
- * It listens only for `Trackable` and the classes mapped in
- * `spotlight.events` (never every event), and runs synchronously on the
+ * It listens only for `Trackable`, the classes mapped in `spotlight.events`
+ * and those the packages name in their own config (never every event), and runs synchronously on the
  * request without touching the database: it resolves the name, the user and
  * the properties, redacts them, applies the size limit, builds the context,
  * and assigns the uuid and `occurred_at`. The row is then written once any
@@ -116,6 +118,66 @@ final class EventCapture
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * The listener for each class a package names in its own
+     * `{key}.spotlight.events`, while that package's `spotlight` feature is
+     * on for the user. The host's map wins, as does `Trackable`.
+     *
+     * The user is the event's public `actor`, else the signed-in user. A
+     * package's `user` is often the person the action was about, such as the
+     * one an administrator suspended, so it is never taken for the actor.
+     */
+    public function handlePackage(object $event): void
+    {
+        if ($event instanceof Trackable || ! $this->capturing($event) || $this->mapping($event) !== null) {
+            return;
+        }
+
+        try {
+            $package = $this->packages->for($event);
+            $mapping = $package === null ? null : (self::packageEvents($package, $this->config)[$event::class] ?? null);
+
+            if ($package === null || $mapping === null) {
+                return;
+            }
+
+            $actor = get_object_vars($event)['actor'] ?? null;
+            $user = self::identified($actor instanceof Authenticatable ? $actor : $this->auth->guard()->user());
+
+            if ($user === null || ! self::tracks($package, $user)) {
+                return;
+            }
+
+            [$name, $resolver] = $this->entry($event, $mapping);
+
+            $this->write($this->prepare($name, $resolver === null ? PackageEventProperties::of($event) : $this->resolve($event, $resolver), $user, $event::class), $user);
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * The events a package names for Spotlight, in the shape of
+     * `spotlight.events`.
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function packageEvents(Package $package, Repository $config): array
+    {
+        return (array) $config->get($package->configKey('spotlight.events'), []);
+    }
+
+    /**
+     * Whether the package's events are tracked for the user: its `spotlight`
+     * feature, or `{key}.spotlight.enabled` when it declares none.
+     */
+    private static function tracks(Package $package, Authenticatable $user): bool
+    {
+        return $package->declares('spotlight')
+            ? $package->activeFor('spotlight', $user)
+            : $package->flag('spotlight.enabled', true);
     }
 
     /**

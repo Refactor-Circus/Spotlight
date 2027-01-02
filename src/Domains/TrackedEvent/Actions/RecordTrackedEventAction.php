@@ -8,9 +8,11 @@ use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Data\RecordTrackedEventData;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordingActionEvent;
+use RefactorCircus\Spotlight\Domains\TrackedEvent\Events\TrackedEventRecordingFailedActionEvent;
 use RefactorCircus\Spotlight\Domains\TrackedEvent\Models\TrackedEventModel;
 use RefactorCircus\Spotlight\Support\Reentrancy;
 use RefactorCircus\Spotlight\Support\Tables;
+use Throwable;
 
 /**
  * Store one captured event.
@@ -33,7 +35,13 @@ final class RecordTrackedEventAction extends Action
         return $this->reentrancy->during(function () use ($data): TrackedEventModel {
             TrackedEventRecordingActionEvent::dispatch($data);
 
-            $trackedEvent = $this->perform($data);
+            try {
+                $trackedEvent = $this->perform($data);
+            } catch (Throwable $exception) {
+                TrackedEventRecordingFailedActionEvent::dispatch($exception, $data);
+
+                throw $exception;
+            }
 
             TrackedEventRecordedActionEvent::dispatch($trackedEvent);
 

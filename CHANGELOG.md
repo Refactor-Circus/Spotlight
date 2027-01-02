@@ -5,6 +5,8 @@
 ### Added
 
 - Every feature can be turned on and off with a [Laravel Pennant](https://laravel.com/docs/pennant) flag, `spotlight.{feature}`, starting at its config switch. Without Pennant the config switches decide, as before. See "Features" in the README.
+- Spotlight tracks the events each installed package names in its own `{key}.spotlight.events`, while that package's `spotlight` feature is on. Your `spotlight.events` and `spotlight.ignore` win. **On upgrade this records events you did not map before**, and a destination with `events => ['*']` receives them: set a package's `{PACKAGE}_SPOTLIGHT_ENABLED=false` to leave it out.
+- Spotlight's own actions fire failed events.
 
 ### Changed
 
